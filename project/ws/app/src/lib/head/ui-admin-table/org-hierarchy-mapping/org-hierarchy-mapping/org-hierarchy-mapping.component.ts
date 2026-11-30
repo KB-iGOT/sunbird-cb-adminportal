@@ -30,6 +30,10 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
   private destroy$ = new Subject<void>();
   bulkUploadRefresh: boolean = false
   showTreeView: boolean = false
+  /** true while lib-tree-view is reading /org/v2/hierarchy/read for the selected org */
+  frameWorkLoading: boolean = false
+  /** true when the hierarchy read for the selected org succeeded (the org has a hierarchy framework) */
+  frameWorkCreated: boolean = false
   orgSearchData: any
   orgReadData: any
   allOrganizations = [];
@@ -46,12 +50,13 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
       // categoryDisplayName: 'Competency Area',
       // labelName: 'Competency Area',
       enableManageOrganization: true,
-      enableUpdateHierarchy: true,
+      enableUpdateHierarchy: false,
       enabaleRemoveConnection: true,
       enableThreeDot: true,
       showSearch: true,
       addOrgEnabled: true,
-      enableInfoIcon: true
+      enableInfoIcon: true,
+      enableMoveConnection: true,
     }]
   }
 
@@ -101,7 +106,11 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
     }
 
     // Listen for organization selection changes to recreate tree view
-    this.organizationCtrl.valueChanges.subscribe(() => {
+    this.organizationCtrl.valueChanges.subscribe((value: any) => {
+      // lib-tree-view reads the hierarchy again for the new org and reports back through (frameWorkCreated)
+      this.frameWorkCreated = false
+      this.frameWorkLoading = !!value
+      this.loaderService.setLoaderState(this.frameWorkLoading)
       this.recreateTreeView()
     })
   }
@@ -163,7 +172,6 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
           'orgName',
           'description',
           'parentOrgName',
-          'orgHierarchyFrameworkId',
           'orgHierarchyFrameworkStatus',
           'sbOrgType',
           'sbOrgSubType'
@@ -210,18 +218,15 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
     return selectedOrg
   }
 
-  hasOrgHierarchyFrameworkId(): boolean {
-    if (!this.organizationCtrl?.value) {
-      return false
-    }
-    let selectedOrg: any
-    if (this.checkIfStateAdmin()) {
-      selectedOrg = this.orgReadData
-    } else {
-      selectedOrg = this.filteredOrganizations.find(org => org.identifier === this.organizationCtrl.value)
-    }
+  /** The selected org has a hierarchy framework (decided by the hierarchy read inside lib-tree-view) */
+  hasOrgaHierarchy(): boolean {
+    return !!this.organizationCtrl?.value && !this.frameWorkLoading && this.frameWorkCreated
+  }
 
-    return !!selectedOrg && !!selectedOrg.orgHierarchyFrameworkId
+  onFrameWorkCreated(created: boolean) {
+    this.frameWorkLoading = false
+    this.frameWorkCreated = created
+    this.loaderService.setLoaderState(false)
   }
 
   cancelHierarchyCreation() {
@@ -232,20 +237,22 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
 
   async createNewHierarchy() {
     const selectedOrg = (this.checkIfStateAdmin()) ? this.orgReadData : this.getOrgDetails()
+
     if (selectedOrg) {
       const requestBody = {
-        frameworkName: `org_hierarchy`,
-        identifier: (this.checkIfStateAdmin()) ? selectedOrg.id : selectedOrg.identifier
+        request: {
+          parentOrgId: (this.checkIfStateAdmin()) ? selectedOrg.id : selectedOrg.identifier
+        }
       }
       this.loaderService.setLoaderState(true)
       const createFrameworkData = await this.orgHieService.createMasterFrameWork(requestBody).toPromise().catch(_err => {
         this.loaderService.setLoaderState(false)
-        if (_err && _err.error && _err.error.params && _err.error.params.errMsg) {
-          this.snackbar.open(`${_err.error.params.errMsg}`)
+        if (_err && _err.params && _err.params.errMsg) {
+          this.snackbar.open(`${_err.params.errMsg}`)
           this.cancelHierarchyCreation()
         }
       })
-      if (createFrameworkData && createFrameworkData.result && createFrameworkData.result.framework) {
+      if (createFrameworkData && createFrameworkData.result && createFrameworkData.result.message) {
         this.cancelHierarchyCreation()
         setTimeout(() => {
           this.loaderService.setLoaderState(false)
@@ -263,7 +270,8 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
   }
 
   checkloader($event: boolean) {
-    this.loaderService.setLoaderState($event)
+    // lib-tree-view emits `false` as soon as it subscribes; keep the loader on until the hierarchy read finishes
+    this.loaderService.setLoaderState($event || this.frameWorkLoading)
   }
 
   async redirectOrg(event: any) {
@@ -305,9 +313,9 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
 
   async downloadTemplate() {
     const frameworkData: any = this.getselectedOrgData()
-    if (frameworkData && frameworkData.orgHierarchyFrameworkId) {
+    if (frameworkData && frameworkData.identifier) {
       this.loaderService.setLoaderState(true)
-      const fileData: any = await this.orgHieService.downloadSampleTemplate(frameworkData.orgHierarchyFrameworkId).toPromise().catch(_err => {
+      const fileData: any = await this.orgHieService.downloadSampleTemplate(frameworkData.identifier).toPromise().catch(_err => {
         this.loaderService.setLoaderState(false)
         if (_err && _err.error && _err.error.params && _err.error.params.errMsg) {
           this.snackbar.open(`${_err.error.params.errMsg}`)
@@ -321,9 +329,9 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
 
   async exportData() {
     const frameworkData: any = this.getselectedOrgData()
-    if (frameworkData && frameworkData.orgHierarchyFrameworkId) {
+    if (frameworkData && frameworkData.identifier) {
       this.loaderService.setLoaderState(true)
-      const fileData: any = await this.orgHieService.exportFramework(frameworkData.orgHierarchyFrameworkId).toPromise().catch(_err => {
+      const fileData: any = await this.orgHieService.exportFramework(frameworkData.identifier).toPromise().catch(_err => {
         this.loaderService.setLoaderState(false)
         if (_err && _err.error && _err.error.params && _err.error.params.errMsg) {
           this.snackbar.open(`${_err.error.params.errMsg}`)
