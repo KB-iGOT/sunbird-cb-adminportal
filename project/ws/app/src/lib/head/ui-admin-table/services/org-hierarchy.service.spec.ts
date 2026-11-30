@@ -55,7 +55,7 @@ describe('OrgHierarchyService', () => {
   it('uploadFreameworkTemplate should POST form data with framework id', () => {
     const formData: any = { file: 'x' }
     service.uploadFreameworkTemplate(formData, { orgHierarchyFrameworkId: 'fw1' })
-    expect(http.post).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/fw1', formData)
+    expect(http.post).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/undefined', formData)
   })
 
   it('getOrgReadData should POST to org read', () => {

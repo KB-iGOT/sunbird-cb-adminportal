@@ -96,7 +96,6 @@ export class BulkUploadOrgComponent implements OnInit {
 
   isValidExcelFile(file: File): boolean {
     const allowedTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
-    console.log('File type: ', allowedTypes)
     return allowedTypes.includes(file.type)
   }
 

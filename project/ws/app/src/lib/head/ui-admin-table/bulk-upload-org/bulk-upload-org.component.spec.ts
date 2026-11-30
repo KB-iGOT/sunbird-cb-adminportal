@@ -31,7 +31,6 @@ describe('BulkUploadOrgComponent', () => {
     }
     loaderService = { setLoaderState: jest.fn() }
     snackbar = { open: jest.fn() }
-    jest.spyOn(console, 'log').mockImplementation(() => { })
 
     component = new BulkUploadOrgComponent(
       dialogRef as any,
@@ -54,7 +53,7 @@ describe('BulkUploadOrgComponent', () => {
     it('should set config and load progress data', () => {
       component.ngOnInit()
       expect(component.bulkUploadConfig).toBe(data.bulkUploadConfig)
-      expect(orgHieService.getBulkuploadProgress).toHaveBeenCalledWith('org1')
+      expect(orgHieService.getBulkuploadProgress).toHaveBeenCalledWith('root1')
       expect(component.lastUploadList).toEqual([{ fileName: 'a.xlsx' }])
       expect(loaderService.setLoaderState).toHaveBeenCalledWith(false)
     })
@@ -223,8 +222,8 @@ describe('BulkUploadOrgComponent', () => {
     beforeEach(() => {
       createObjectURL = jest.fn().mockReturnValue('blob:url')
       revokeObjectURL = jest.fn()
-      ;(window.URL as any).createObjectURL = createObjectURL
-      ;(window.URL as any).revokeObjectURL = revokeObjectURL
+        ; (window.URL as any).createObjectURL = createObjectURL
+        ; (window.URL as any).revokeObjectURL = revokeObjectURL
       clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { })
     })
 
