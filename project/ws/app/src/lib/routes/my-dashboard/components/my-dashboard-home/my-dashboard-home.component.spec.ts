@@ -26,7 +26,7 @@ describe('MyDashboardHomeComponent', () => {
 
     beforeEach(() => {
         router = new Router()
-        configSvc = new ConfigurationsService()
+        configSvc = new ConfigurationsService(null as any)
         component = new MyDashboardHomeComponent(router, configSvc)
     })
 

@@ -12,7 +12,7 @@ describe('GeneralReportsService', () => {
   let mockHttpClient: HttpClient
 
   beforeEach(() => {
-    mockConfigSvc = new ConfigurationsService() as any
+    mockConfigSvc = new ConfigurationsService(null as any) as any
     mockHttpClient = new HttpClient(null as any) // HttpClient mock
 
     service = new GeneralReportsService(mockConfigSvc, mockHttpClient)
