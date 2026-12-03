@@ -5,10 +5,10 @@ import { GlobalEventsService } from '../../../../../../../../src/app/services/gl
 import { MatSnackBar } from '@angular/material/snack-bar'
 
 @Component({
-    selector: 'ws-app-bulk-upload-org',
-    templateUrl: './bulk-upload-org.component.html',
-    styleUrls: ['./bulk-upload-org.component.scss'],
-    standalone: false
+  selector: 'ws-app-bulk-upload-org',
+  templateUrl: './bulk-upload-org.component.html',
+  styleUrls: ['./bulk-upload-org.component.scss'],
+  standalone: false
 })
 export class BulkUploadOrgComponent implements OnInit {
 
@@ -34,9 +34,9 @@ export class BulkUploadOrgComponent implements OnInit {
 
   async handleDownloadSampleFile() {
     const frameworkData: any = this.bulkUploadConfig.frameworkData || {}
-    if (frameworkData && frameworkData.orgHierarchyFrameworkId) {
+    if (frameworkData && frameworkData.identifier) {
       this.loaderService.setLoaderState(true)
-      const fileData: any = await this.orgHieService.downloadSampleTemplate(frameworkData.orgHierarchyFrameworkId).toPromise().catch(_err => {
+      const fileData: any = await this.orgHieService.downloadSampleTemplate(frameworkData.identifier).toPromise().catch(_err => {
         this.loaderService.setLoaderState(false)
         if (_err && _err.error && _err.error.params && _err.error.params.errMsg) {
           this.snackbar.open(`${_err.error.params.errMsg}`)
@@ -96,13 +96,12 @@ export class BulkUploadOrgComponent implements OnInit {
 
   isValidExcelFile(file: File): boolean {
     const allowedTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
-    console.log('File type: ', allowedTypes)
     return allowedTypes.includes(file.type)
   }
 
   getBulkuploadPrgressData() {
     this.loaderService.setLoaderState(true)
-    const orgId = this.bulkUploadConfig.frameworkData.orgHierarchyFrameworkId.split(`_`)[0]
+    const orgId = this.bulkUploadConfig.frameworkData.identifier
     this.orgHieService.getBulkuploadProgress((orgId) ? orgId : '').subscribe(
       (res: any) => {
         this.loaderService.setLoaderState(false)
