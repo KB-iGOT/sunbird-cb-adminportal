@@ -195,7 +195,7 @@ export class FileService {
   }
 
   public uploadBulkUserTransfer(fileContent: FormData, selectedOrgData?: any, parentOrgData?: any): Observable<any> {
-    return this.http.post<any>(`${API_ENDPOINTS.GET_BULK_UPLOAD_USER_TRANSFER(parentOrgData?.id || '')}?orgId=${selectedOrgData?.rootOrgId || ''}`, fileContent)
+    return this.http.post<any>(`${API_ENDPOINTS.GET_BULK_UPLOAD_USER_TRANSFER(parentOrgData?.orgHierarchyFrameworkId || '')}?orgId=${selectedOrgData?.rootOrgId || ''}`, fileContent)
       .pipe(finalize(() => this.displayLoader$.next(false)))
   }
 

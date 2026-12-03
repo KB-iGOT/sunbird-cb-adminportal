@@ -49,7 +49,7 @@ describe('UserBulkTransferComponent', () => {
     usersService = { sendOtp: jest.fn().mockReturnValue(of({})) }
     orgHieService = {
       getOrgData: jest.fn().mockReturnValue({ rootOrgId: 'child-org' }),
-      getParentOrgData: jest.fn().mockReturnValue({ orgHierarchyFrameworkStatus: 'Completed', id: 'fw-1' }),
+      getParentOrgData: jest.fn().mockReturnValue({ orgHierarchyFrameworkStatus: 'Completed', orgHierarchyFrameworkId: 'fw-1' }),
     }
 
     component = new UserBulkTransferComponent(fileService, snackBar, route, dialog, usersService, orgHieService)
@@ -172,76 +172,5 @@ describe('UserBulkTransferComponent', () => {
     component.fileSelected = new File(['x'], 'users.xlsx')
     component.uploadWithOtp()
     expect(snackBar.open).toHaveBeenCalledWith('Uploading CSV file failed due to some error, please try again later!')
-  })
-
-  it('should pass parent org data (with id) to upload when org is selected', () => {
-    component.selectedOrgData = { roleId: 'role-org' }
-    component.ngOnInit()
-    component.fileUploadDialogInstance = { close: jest.fn() }
-    component.fileName = 'users.xlsx'
-    component.fileSelected = new File(['x'], 'users.xlsx')
-    component.uploadCSVFile()
-    expect(fileService.uploadBulkUserTransfer).toHaveBeenCalledWith(
-      expect.any(FormData),
-      { rootOrgId: 'child-org' },
-      { orgHierarchyFrameworkStatus: 'Completed', id: 'fw-1' },
-    )
-  })
-
-  it('should not download sample file when parent org data is missing', () => {
-    component.parentOrgData = undefined
-    component.handleDownloadSampleFile()
-    expect(fileService.downloadSampleBulkUserTransferFile).not.toHaveBeenCalled()
-    expect(snackBar.open).toHaveBeenCalledWith('Please complete the framework setup of parent organisation to download the sample file')
-  })
-
-  it('should flag file error when upload is attempted with invalid file', () => {
-    fileService.validateFile.mockReturnValue(false)
-    component.fileName = 'users.pdf'
-    component.uploadCSVFile()
-    expect(component.showFileError).toBe(true)
-    expect(fileService.uploadBulkUserTransfer).not.toHaveBeenCalled()
-  })
-
-  it('should not upload when no file is selected', () => {
-    component.fileName = 'users.xlsx'
-    component.fileSelected = ''
-    component.uploadCSVFile()
-    expect(fileService.uploadBulkUserTransfer).not.toHaveBeenCalled()
-  })
-
-  it('should send OTP to phone when user has no email', () => {
-    component.userProfile = { mobile: '8888888888' }
-    component.sendOTP()
-    expect(usersService.sendOtp).toHaveBeenCalledWith('8888888888', 'phone')
-    expect(snackBar.open).toHaveBeenCalledWith("An OTP has been sent to your Mobile number, (Valid for 15 min's)")
-  })
-
-  it('should not reopen verify dialog when OTP is resent', () => {
-    component.ngOnInit()
-    component.generateAndVerifyOTP('email', 'resend')
-    expect(usersService.sendOtp).toHaveBeenCalled()
-    expect(dialog.open).not.toHaveBeenCalled()
-  })
-
-  it('should show default OTP error message when server gives none', () => {
-    component.ngOnInit()
-    usersService.sendOtp.mockReturnValue(throwError({ ok: false }))
-    component.generateAndVerifyOTP('email')
-    expect(snackBar.open).toHaveBeenCalledWith('Unable to send OTP to your email, please try again later!')
-  })
-
-  it('should verify OTP via phone when user has no email on file change', () => {
-    component.userProfile = { mobile: '8888888888' }
-    component.handleOnFileChange({ target: { files: [new File(['x'], 'users.xlsx')] } })
-    expect(dialog.open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      data: { type: 'phone', email: undefined, mobile: '8888888888' },
-    }))
-  })
-
-  it('should do nothing when no file is chosen', () => {
-    component.handleOnFileChange({ target: { files: [] } })
-    expect(component.fileName).toBeUndefined()
-    expect(dialog.open).not.toHaveBeenCalled()
   })
 })

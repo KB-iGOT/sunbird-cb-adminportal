@@ -103,7 +103,7 @@ export class UserBulkTransferComponent implements OnInit, AfterViewInit, OnDestr
 
   handleDownloadSampleFile(): void {
     if (this.parentOrgData?.orgHierarchyFrameworkStatus?.toLowerCase() === 'completed') {
-      this.fileService.downloadSampleBulkUserTransferFile('orgUserBulkTransferSample.xlsx', this.parentOrgData?.id)
+      this.fileService.downloadSampleBulkUserTransferFile('orgUserBulkTransferSample.xlsx', this.parentOrgData?.orgHierarchyFrameworkId)
     } else {
       this.matSnackBar.open('Please complete the framework setup of parent organisation to download the sample file')
     }
