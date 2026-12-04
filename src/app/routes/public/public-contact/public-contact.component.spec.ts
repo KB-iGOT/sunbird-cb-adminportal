@@ -26,7 +26,7 @@ describe('PublicContactComponent', () => {
       })
     }
 
-    mockConfigSvc = new ConfigurationsService()
+    mockConfigSvc = new ConfigurationsService(null as any)
 
     // Create an instance of the component, passing the mocked services
     component = new PublicContactComponent(mockConfigSvc, mockActivatedRoute as ActivatedRoute)

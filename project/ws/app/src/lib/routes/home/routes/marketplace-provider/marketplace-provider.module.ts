@@ -29,6 +29,7 @@ import { MatPaginatorModule } from '@angular/material/paginator'
 import { MatTableModule } from '@angular/material/table'
 import { LoaderService } from '../../services/loader.service'
 import { ProviderResolveService } from './services/provider-resolve.service'
+import { MarketPlaceConfigurationResolverService } from './services/market-place-configuration-resolver.service'
 import { MatSelectModule } from '@angular/material/select'
 import { TransformationsComponent } from './components/transformations/transformations.component'
 import { ViaApiParamsTableComponent } from './components/via-api-params-table/via-api-params-table.component'
@@ -108,7 +109,7 @@ const routes: Routes = [
     resolve: {
       pageData: PageResolve,
       providerDetails: ProviderResolveService,
-
+      configuration: MarketPlaceConfigurationResolverService,
     },
     runGuardsAndResolvers: 'paramsOrQueryParamsChange'
   },
