@@ -98,7 +98,6 @@
             "scripts": [
               "node_modules/jquery/dist/jquery.min.js",
               "node_modules/shepherd.js/dist/js/shepherd.min.js",
-              "node_modules/@project-sunbird/telemetry-sdk/index.js",
               "node_modules/leader-line/leader-line.min.js"
             ],
             "aot": false,

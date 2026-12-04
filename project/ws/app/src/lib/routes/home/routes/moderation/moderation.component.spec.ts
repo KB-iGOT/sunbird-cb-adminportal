@@ -55,7 +55,7 @@ describe('ModerationViewComponent', () => {
         // Setup the component with mocks
         moderationService = new ModerationService(null as any)
         router = new Router()
-        configService = new ConfigurationsService()
+        configService = new ConfigurationsService(null as any)
         dialog = new MatDialog(null as any, null as any, null as any, null as any, null as any, null as any, null as any)
 
         component = new ModerationViewComponent(dialog, new ActivatedRoute(), configService, moderationService, router)
