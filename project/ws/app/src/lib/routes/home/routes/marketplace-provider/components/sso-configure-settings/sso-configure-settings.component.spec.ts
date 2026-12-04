@@ -18,6 +18,11 @@ describe('SsoConfigureSettingsComponent', () => {
     deepLinkingUrl: '',
   }
 
+  const protocalList: any[] = [
+    { name: 'SSO integration', value: 'sso', disable: false },
+    { name: 'LTI support', value: 'LTI', disable: false },
+  ]
+
   beforeEach(() => {
     marketplaceService = {
       getSSOConfiguration: jest.fn().mockReturnValue(of({ params: { status: 'success' }, result: {} })),
@@ -26,7 +31,7 @@ describe('SsoConfigureSettingsComponent', () => {
       updateProvider: jest.fn().mockReturnValue(of({ params: { status: 'success' } })),
     }
     snackBar = { openFromComponent: jest.fn() }
-    const route: any = { data: of({ pageData: { data: {} } }) }
+    const route: any = { data: of({ pageData: { data: {} }, configuration: { protocalList } }) }
     component = new SsoConfigureSettingsComponent(
       { copy: jest.fn() } as any, new FormBuilder(), marketplaceService, snackBar,
       { setLoaderState: jest.fn() } as any, { navigateByUrl: jest.fn() } as any, route)
@@ -37,6 +42,63 @@ describe('SsoConfigureSettingsComponent', () => {
   it('defaults to SSO integration and offers both options', () => {
     expect(component.settingsType).toBe('sso')
     expect(component.settingsOptions.map(o => o.name)).toEqual(['SSO integration', 'LTI support'])
+  })
+
+  describe('setSettingsOptions', () => {
+    it('hides the options marked as disabled', () => {
+      component.setSettingsOptions([
+        { name: 'SSO integration', value: 'sso', disable: false },
+        { name: 'LTI support', value: 'LTI', disable: true },
+      ])
+      expect(component.settingsOptions.map(o => o.value)).toEqual(['sso'])
+      expect(component.settingsType).toBe('sso')
+    })
+
+    it('keeps the options that have no disable flag', () => {
+      component.setSettingsOptions([{ name: 'LTI support', value: 'LTI' }])
+      expect(component.settingsOptions.map(o => o.value)).toEqual(['LTI'])
+    })
+
+    it('selects the first available option when the current one is disabled and nothing is saved', () => {
+      component.setSettingsOptions([
+        { name: 'SSO integration', value: 'sso', disable: true },
+        { name: 'LTI support', value: 'LTI', disable: false },
+      ])
+      expect(component.settingsOptions.map(o => o.value)).toEqual(['LTI'])
+      expect(component.settingsType).toBe('LTI')
+    })
+
+    it('keeps the current selection when the provider already has a saved protocol', () => {
+      component.providerDetails = { id: 'p1', data: { protocol: 'SSO' } }
+      component.setSettingsOptions([
+        { name: 'SSO integration', value: 'sso', disable: true },
+        { name: 'LTI support', value: 'LTI', disable: false },
+      ])
+      expect(component.settingsType).toBe('sso')
+    })
+
+    it('leaves the selection unchanged when every option is disabled', () => {
+      component.setSettingsOptions([{ name: 'SSO integration', value: 'sso', disable: true }])
+      expect(component.settingsOptions).toEqual([])
+      expect(component.settingsType).toBe('sso')
+    })
+
+    it('handles a missing protocol list', () => {
+      component.setSettingsOptions(undefined as any)
+      expect(component.settingsOptions).toEqual([])
+      component.setSettingsOptions(null as any)
+      expect(component.settingsOptions).toEqual([])
+    })
+  })
+
+  it('has no options when the route carries no configuration', () => {
+    const route: any = { data: of({ pageData: { data: {} } }) }
+    const other = new SsoConfigureSettingsComponent(
+      { copy: jest.fn() } as any, new FormBuilder(), marketplaceService, snackBar,
+      { setLoaderState: jest.fn() } as any, { navigateByUrl: jest.fn() } as any, route)
+    other.initializeForm()
+    expect(other.settingsOptions).toEqual([])
+    expect(other.settingsType).toBe('sso')
   })
 
   it('treats an empty configuration as first visit', () => {
