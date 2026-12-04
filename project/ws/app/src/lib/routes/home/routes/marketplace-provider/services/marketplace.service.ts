@@ -39,6 +39,7 @@ const API_END_POINTS = {
   contentRegisterSearch: `/apis/proxies/v8/contentpartner/register/v1/search`,
   updateStatusRegisterProvider: `/apis/proxies/v8/contentpartner/register/v1/update`,
   REGISTERED_PROVIDER_READ: (id: string) => `/apis/proxies/v8/contentpartner/register/v1/readbyid?id=${id}`,
+  FORM_READ: '/apis/v1/form/read',
 }
 
 const API_ERROR_FALLBACK = 'Something went wrong, please try again later'
@@ -269,6 +270,19 @@ export class MarketplaceService {
 
   readRegisteredProviderDetails(id: string) {
     return this.http.get(`${API_END_POINTS.REGISTERED_PROVIDER_READ(id)}`)
+  }
+
+  readMarketPlaceConfiguration() {
+    const request = {
+      request: {
+        type: 'page',
+        subType: 'market-place-configuration',
+        action: 'page-configuration',
+        component: 'spv',
+        rootOrgId: '*',
+      },
+    }
+    return this.http.post<any>(`${API_END_POINTS.FORM_READ}`, request)
   }
 
 }
