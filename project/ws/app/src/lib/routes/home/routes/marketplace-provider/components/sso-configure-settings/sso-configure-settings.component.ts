@@ -11,6 +11,12 @@ import * as _ from 'lodash'
 
 export type SettingsType = 'sso' | 'LTI'
 
+export interface ISettingsOption {
+  name: string
+  value: SettingsType
+  disable?: boolean
+}
+
 @Component({
   selector: 'ws-app-sso-configure-settings',
   templateUrl: './sso-configure-settings.component.html',
@@ -30,14 +36,11 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
   }]
   ssoSettingsForm!: FormGroup
 
-  settingsOptions: Array<{ name: string, value: SettingsType }> = [
-    { name: 'SSO integration', value: 'sso' },
-    { name: 'LTI support', value: 'LTI' },
-  ]
+  settingsOptions: ISettingsOption[] = []
   settingsType: SettingsType = 'sso'
   ltiForm!: FormGroup
   // Backend-provided identity controls; added (disabled) only for a saved LTI provider
-  readonly ltiReadonlyKeys = ['ltiVersion', 'toolIssuer', 'clientId', 'deploymentId']
+  readonly ltiReadonlyKeys = ['ltiVersion', 'toolIssuer', 'deploymentId']
   showLtiReadonlyFields = false
 
   initialFormValue: any = {}
@@ -66,6 +69,7 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
 
   buildLtiForm(): FormGroup {
     return this.formBuilder.group({
+      clientId: ['', [Validators.required]],
       toolPublicJwksUrl: ['', [Validators.required, this.ltiUrlValidator()]],
       oidcLoginInitiationUrl: ['', [Validators.required, this.ltiUrlValidator()]],
       redirectLaunchUrl: ['', [Validators.required, this.ltiUrlValidator()]],
@@ -119,6 +123,7 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
   // Patches the editable LTI controls and, when the API returned them, adds the read-only identity controls
   patchLtiForm(config: { [key: string]: any }) {
     this.ltiForm.patchValue({
+      clientId: config['clientId'] ?? '',
       toolPublicJwksUrl: config['toolPublicJwksUrl'] ?? '',
       oidcLoginInitiationUrl: config['oidcLoginInitiationUrl'] ?? '',
       redirectLaunchUrl: config['redirectLaunchUrl'] ?? '',
@@ -154,11 +159,21 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
     this.fetchSSOSettings()
   }
 
+  // Protocol options come from the market-place configuration; disabled ones are hidden
+  setSettingsOptions(protocolList: ISettingsOption[]) {
+    this.settingsOptions = (protocolList || []).filter(option => !option.disable)
+    const isCurrentAvailable = this.settingsOptions.some(option => option.value === this.settingsType)
+    if (!isCurrentAvailable && !this.savedProtocol && this.settingsOptions.length) {
+      this.settingsType = this.settingsOptions[0].value
+    }
+  }
+
   initializeForm() {
     this.activateRoute.data.subscribe(data => {
       if (data.pageData.data) {
         this.attributesOptionsList = _.get(data, 'pageData.data.SSO_attributs', [])
       }
+      this.setSettingsOptions(_.get(data, 'configuration.protocalList', []))
     })
     this.ssoSettingsForm = this.formBuilder.group({
       clientId: ['', [Validators.required]],
