@@ -16,7 +16,7 @@ describe('SearchServService', () => {
 
   beforeEach(() => {
     mockSearchApiService = new SearchApiService(null as any) // Passing null as HttpClient mock
-    mockConfigService = new ConfigurationsService() // Mocked dependency
+    mockConfigService = new ConfigurationsService(null as any) // Mocked dependency
     mockHttpClient = new HttpClient(null as any) // Mocked dependency
 
     searchServService = new SearchServService(mockSearchApiService, mockConfigService, mockHttpClient)

@@ -22,7 +22,7 @@ describe('AcbpReportsService', () => {
   let http: HttpClient
 
   beforeEach(() => {
-    configSvc = new ConfigurationsService()
+    configSvc = new ConfigurationsService(null as any)
     http = new HttpClient(null as any) // Mocked, so no real HttpClient is needed
     acbpReportsService = new AcbpReportsService(configSvc, http)
   })

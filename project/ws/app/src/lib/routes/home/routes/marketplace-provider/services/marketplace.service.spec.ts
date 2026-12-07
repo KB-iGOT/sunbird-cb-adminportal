@@ -230,6 +230,19 @@ describe('MarketplaceService', () => {
     expect(httpClient.get).toHaveBeenCalledWith('/apis/proxies/v8/contentpartner/register/v1/readbyid?id=provider-1')
   })
 
+  it('should read the market place configuration form', () => {
+    service.readMarketPlaceConfiguration()
+    expect(httpClient.post).toHaveBeenCalledWith('/apis/v1/form/read', {
+      request: {
+        type: 'page',
+        subType: 'market-place-configuration',
+        action: 'page-configuration',
+        component: 'spv',
+        rootOrgId: '*',
+      },
+    })
+  })
+
   describe('downloadAssetFile', () => {
     it('should create, click and remove an anchor element using the given file name', () => {
       const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)

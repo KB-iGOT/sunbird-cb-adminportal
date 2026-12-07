@@ -24,7 +24,7 @@ describe('AppSetupHomeComponent', () => {
     let matDialog: MatDialog
 
     beforeEach(() => {
-        configSvc = new ConfigurationsService()
+        configSvc = new ConfigurationsService(null as any)
         matDialog = new MatDialog(null as any, null as any, null as any, null as any, null as any, null as any, null as any, null as any)
         component = new AppSetupHomeComponent(configSvc, matDialog)
 
