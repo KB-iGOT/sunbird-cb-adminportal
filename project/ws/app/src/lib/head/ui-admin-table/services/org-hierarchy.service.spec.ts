@@ -39,7 +39,10 @@ describe('OrgHierarchyService', () => {
 
   it('downloadFileLog should GET the file log', () => {
     service.downloadFileLog('log.xlsx')
-    expect(http.get).toHaveBeenCalledWith('/apis/proxies/v8/organisation/v1/hierarchy/download/file/log.xlsx')
+    expect(http.get).toHaveBeenCalledWith(
+      '/apis/proxies/v8/organisation/v1/hierarchy/download/file/log.xlsx',
+      { responseType: 'blob' }
+    )
   })
 
   it('downloadSampleTemplate should GET the sample template for root org', () => {

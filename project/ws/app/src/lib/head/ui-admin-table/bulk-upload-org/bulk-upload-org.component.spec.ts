@@ -1,3 +1,4 @@
+import { fakeAsync, tick } from '@angular/core/testing'
 import { of, throwError } from 'rxjs'
 import { BulkUploadOrgComponent } from './bulk-upload-org.component'
 
@@ -227,14 +228,26 @@ describe('BulkUploadOrgComponent', () => {
       clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { })
     })
 
-    it('should download file log', () => {
+    it('should download file log', fakeAsync(() => {
       component.handleDownloadFile({ fileName: 'a.xlsx' })
       expect(orgHieService.downloadFileLog).toHaveBeenCalledWith('a.xlsx')
       expect(createObjectURL).toHaveBeenCalled()
       expect(clickSpy).toHaveBeenCalled()
+      tick()
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:url')
       expect(loaderService.setLoaderState).toHaveBeenCalledWith(false)
-    })
+    }))
+
+    it('should use the Blob response directly when API returns a Blob', fakeAsync(() => {
+      const blob = new Blob(['data'])
+      orgHieService.downloadFileLog.mockReturnValue(of(blob))
+      component.handleDownloadFile({ fileName: 'a.xlsx' })
+      expect(createObjectURL).toHaveBeenCalledWith(blob)
+      expect(clickSpy).toHaveBeenCalled()
+      tick()
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:url')
+      expect(snackbar.open).not.toHaveBeenCalledWith('Error downloading file')
+    }))
 
     it('should show error when download fails', () => {
       orgHieService.downloadFileLog.mockReturnValue(throwError({}))
