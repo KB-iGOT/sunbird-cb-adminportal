@@ -34,8 +34,8 @@ export class OrgHierarchyService {
     )
   }
 
-  downloadFileLog(fileName: string): Observable<any> {
-    return this.http.get(`${API_END_POINTS.DOWNLOAD_FILE_LOG}${fileName}`)
+  downloadFileLog(fileName: string): Observable<Blob> {
+    return this.http.get(`${API_END_POINTS.DOWNLOAD_FILE_LOG}${fileName}`, { responseType: 'blob' })
   }
 
   downloadSampleTemplate(rootOrgId: string): Observable<any> {
