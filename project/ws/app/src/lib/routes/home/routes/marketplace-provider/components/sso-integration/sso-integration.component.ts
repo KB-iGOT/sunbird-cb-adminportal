@@ -255,7 +255,7 @@ export class SsoIntegrationComponent implements OnInit {
           errorMessage = _.get(testResponse, 'params.errmsg', errorMessage)
         }
         if (providerPayload.data?.ltiConfiguration) {
-          ['ltiVersion', 'toolIssuer', 'clientId', 'deploymentId'].forEach(key => {
+          ['ltiVersion', 'toolIssuer', 'deploymentId'].forEach(key => {
             delete providerPayload.data.ltiConfiguration[key]
           })
           providerPayload.data.ltiConfiguration['ssoTestStatus'] = status

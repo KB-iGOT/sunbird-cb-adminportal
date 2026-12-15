@@ -345,12 +345,13 @@ describe('SsoIntegrationComponent', () => {
       ltiVersion: '1.3', toolIssuer: 'i', clientId: 'c', deploymentId: 'd', redirectLaunchUrl: 'https://example.com/launch',
     })
 
-    it('should strip legacy fields and record a passed test', () => {
+    it('should strip legacy fields, keep clientId and record a passed test', () => {
       component.providerDetails = { id: 'p1', data: { partnerCode: 'pc', ltiConfiguration: ltiConfiguration() } }
       component.testLtiConfiguration(dialogRef)
       const payload = marketplaceService.updateProvider.mock.calls[0][0]
       expect(marketplaceService.ltiSSOTest).toHaveBeenCalledWith('pc')
       expect(payload.data.ltiConfiguration).toEqual({
+        clientId: 'c',
         redirectLaunchUrl: 'https://example.com/launch',
         ssoTestStatus: 'Success',
         message: 'LTI configuration test failed',
