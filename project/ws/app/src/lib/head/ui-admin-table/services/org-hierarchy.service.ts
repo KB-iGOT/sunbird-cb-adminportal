@@ -47,7 +47,8 @@ export class OrgHierarchyService {
   }
 
   uploadFreameworkTemplate(request: any, frameworkId: any): Observable<any> {
-    return this.http.post<any>(`${API_END_POINTS.BULKUPLOAD_FRAMEWORK}${frameworkId.identifier}`, request)
+    const orgId = frameworkId.identifier || frameworkId.id
+    return this.http.post<any>(`${API_END_POINTS.BULKUPLOAD_FRAMEWORK}${orgId}`, request)
   }
 
   getOrgReadData(request: any): Observable<any> {
