@@ -464,6 +464,29 @@ describe('OrgHierarchyMappingComponent', () => {
       await component.downloadTemplate()
       expect(orgHieService.downloadSampleTemplate).not.toHaveBeenCalled()
     })
+
+    it('should fall back to id when identifier is missing (state admin)', async () => {
+      createComponent(new Set(['state_admin']))
+      component.orgReadData = { id: 'state-1', orgName: 'StateOrg' }
+      await component.downloadTemplate()
+      expect(orgHieService.downloadSampleTemplate).toHaveBeenCalledWith('state-1')
+      expect(snackbar.open).toHaveBeenCalledWith('Download successfully')
+    })
+
+    it('should prefer identifier over id when both are present', async () => {
+      createComponent(new Set(['state_admin']))
+      component.orgReadData = { identifier: 'ident-1', id: 'state-1', orgName: 'StateOrg' }
+      await component.downloadTemplate()
+      expect(orgHieService.downloadSampleTemplate).toHaveBeenCalledWith('ident-1')
+    })
+
+    it('should do nothing when neither identifier nor id is present', async () => {
+      createComponent(new Set(['state_admin']))
+      component.orgReadData = { orgName: 'StateOrg' }
+      await component.downloadTemplate()
+      expect(orgHieService.downloadSampleTemplate).not.toHaveBeenCalled()
+      expect(loaderService.setLoaderState).not.toHaveBeenCalled()
+    })
   })
 
   describe('exportData', () => {
@@ -495,6 +518,29 @@ describe('OrgHierarchyMappingComponent', () => {
       component.organizationCtrl.setValue('none')
       await component.exportData()
       expect(orgHieService.exportFramework).not.toHaveBeenCalled()
+    })
+
+    it('should fall back to id when identifier is missing (state admin)', async () => {
+      createComponent(new Set(['state_admin']))
+      component.orgReadData = { id: 'state-1', orgName: 'StateOrg' }
+      await component.exportData()
+      expect(orgHieService.exportFramework).toHaveBeenCalledWith('state-1')
+      expect(snackbar.open).toHaveBeenCalledWith('Exported successfully for StateOrg')
+    })
+
+    it('should prefer identifier over id when both are present', async () => {
+      createComponent(new Set(['state_admin']))
+      component.orgReadData = { identifier: 'ident-1', id: 'state-1', orgName: 'StateOrg' }
+      await component.exportData()
+      expect(orgHieService.exportFramework).toHaveBeenCalledWith('ident-1')
+    })
+
+    it('should do nothing when neither identifier nor id is present', async () => {
+      createComponent(new Set(['state_admin']))
+      component.orgReadData = { orgName: 'StateOrg' }
+      await component.exportData()
+      expect(orgHieService.exportFramework).not.toHaveBeenCalled()
+      expect(loaderService.setLoaderState).not.toHaveBeenCalled()
     })
   })
 
