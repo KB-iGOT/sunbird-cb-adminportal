@@ -105,6 +105,24 @@ describe('BulkUploadOrgComponent', () => {
       component.getBulkuploadPrgressData()
       expect(orgHieService.getBulkuploadProgress).toHaveBeenCalledWith('')
     })
+
+    it('should fall back to id when identifier is missing', () => {
+      component.bulkUploadConfig = { frameworkData: { id: 'state-1' } }
+      component.getBulkuploadPrgressData()
+      expect(orgHieService.getBulkuploadProgress).toHaveBeenCalledWith('state-1')
+    })
+
+    it('should prefer identifier over id when both are present', () => {
+      component.bulkUploadConfig = { frameworkData: { identifier: 'root1', id: 'state-1' } }
+      component.getBulkuploadPrgressData()
+      expect(orgHieService.getBulkuploadProgress).toHaveBeenCalledWith('root1')
+    })
+
+    it('should pass empty string when framework data is missing', () => {
+      component.bulkUploadConfig = {}
+      component.getBulkuploadPrgressData()
+      expect(orgHieService.getBulkuploadProgress).toHaveBeenCalledWith('')
+    })
   })
 
   describe('handleDownloadSampleFile', () => {
@@ -136,6 +154,26 @@ describe('BulkUploadOrgComponent', () => {
       component.bulkUploadConfig = {}
       await component.handleDownloadSampleFile()
       expect(orgHieService.downloadSampleTemplate).not.toHaveBeenCalled()
+    })
+
+    it('should fall back to id when identifier is missing', async () => {
+      component.bulkUploadConfig = { frameworkData: { id: 'state-1' } }
+      await component.handleDownloadSampleFile()
+      expect(orgHieService.downloadSampleTemplate).toHaveBeenCalledWith('state-1')
+      expect(snackbar.open).toHaveBeenCalledWith('Download successfully')
+    })
+
+    it('should prefer identifier over id when both are present', async () => {
+      component.bulkUploadConfig = { frameworkData: { identifier: 'root1', id: 'state-1' } }
+      await component.handleDownloadSampleFile()
+      expect(orgHieService.downloadSampleTemplate).toHaveBeenCalledWith('root1')
+    })
+
+    it('should do nothing when neither identifier nor id is present', async () => {
+      component.bulkUploadConfig = { frameworkData: { orgName: 'X' } }
+      await component.handleDownloadSampleFile()
+      expect(orgHieService.downloadSampleTemplate).not.toHaveBeenCalled()
+      expect(loaderService.setLoaderState).not.toHaveBeenCalled()
     })
   })
 

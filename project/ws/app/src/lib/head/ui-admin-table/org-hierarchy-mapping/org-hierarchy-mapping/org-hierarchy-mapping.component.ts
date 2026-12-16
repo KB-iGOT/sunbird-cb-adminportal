@@ -313,9 +313,10 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
 
   async downloadTemplate() {
     const frameworkData: any = this.getselectedOrgData()
-    if (frameworkData && frameworkData.identifier) {
+    const orgId = frameworkData && (frameworkData.identifier || frameworkData.id)
+    if (orgId) {
       this.loaderService.setLoaderState(true)
-      const fileData: any = await this.orgHieService.downloadSampleTemplate(frameworkData.identifier).toPromise().catch(_err => {
+      const fileData: any = await this.orgHieService.downloadSampleTemplate(orgId).toPromise().catch(_err => {
         this.loaderService.setLoaderState(false)
         if (_err && _err.error && _err.error.params && _err.error.params.errMsg) {
           this.snackbar.open(`${_err.error.params.errMsg}`)
@@ -329,9 +330,10 @@ export class OrgHierarchyMappingComponent implements OnInit, AfterViewInit {
 
   async exportData() {
     const frameworkData: any = this.getselectedOrgData()
-    if (frameworkData && frameworkData.identifier) {
+    const orgId = frameworkData && (frameworkData.identifier || frameworkData.id)
+    if (orgId) {
       this.loaderService.setLoaderState(true)
-      const fileData: any = await this.orgHieService.exportFramework(frameworkData.identifier).toPromise().catch(_err => {
+      const fileData: any = await this.orgHieService.exportFramework(orgId).toPromise().catch(_err => {
         this.loaderService.setLoaderState(false)
         if (_err && _err.error && _err.error.params && _err.error.params.errMsg) {
           this.snackbar.open(`${_err.error.params.errMsg}`)
