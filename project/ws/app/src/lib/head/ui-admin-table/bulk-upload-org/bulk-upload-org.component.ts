@@ -34,9 +34,10 @@ export class BulkUploadOrgComponent implements OnInit {
 
   async handleDownloadSampleFile() {
     const frameworkData: any = this.bulkUploadConfig.frameworkData || {}
-    if (frameworkData && frameworkData.identifier) {
+    const orgId = frameworkData.identifier || frameworkData.id
+    if (orgId) {
       this.loaderService.setLoaderState(true)
-      const fileData: any = await this.orgHieService.downloadSampleTemplate(frameworkData.identifier).toPromise().catch(_err => {
+      const fileData: any = await this.orgHieService.downloadSampleTemplate(orgId).toPromise().catch(_err => {
         this.loaderService.setLoaderState(false)
         if (_err && _err.error && _err.error.params && _err.error.params.errMsg) {
           this.snackbar.open(`${_err.error.params.errMsg}`)
@@ -101,7 +102,8 @@ export class BulkUploadOrgComponent implements OnInit {
 
   getBulkuploadPrgressData() {
     this.loaderService.setLoaderState(true)
-    const orgId = this.bulkUploadConfig.frameworkData.identifier
+    const frameworkData: any = this.bulkUploadConfig.frameworkData || {}
+    const orgId = frameworkData.identifier || frameworkData.id
     this.orgHieService.getBulkuploadProgress((orgId) ? orgId : '').subscribe(
       (res: any) => {
         this.loaderService.setLoaderState(false)

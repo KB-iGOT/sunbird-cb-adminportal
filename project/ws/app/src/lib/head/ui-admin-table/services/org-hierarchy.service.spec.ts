@@ -61,6 +61,18 @@ describe('OrgHierarchyService', () => {
     expect(http.post).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/undefined', formData)
   })
 
+  it('uploadFreameworkTemplate should use identifier when present', () => {
+    const formData: any = { file: 'x' }
+    service.uploadFreameworkTemplate(formData, { identifier: 'ident-1', id: 'state-1' })
+    expect(http.post).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/ident-1', formData)
+  })
+
+  it('uploadFreameworkTemplate should fall back to id when identifier is missing', () => {
+    const formData: any = { file: 'x' }
+    service.uploadFreameworkTemplate(formData, { id: 'state-1' })
+    expect(http.post).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/state-1', formData)
+  })
+
   it('getOrgReadData should POST to org read', () => {
     const req: any = { request: { organisationId: 'o1' } }
     service.getOrgReadData(req)
