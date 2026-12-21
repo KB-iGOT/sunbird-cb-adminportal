@@ -55,7 +55,7 @@ describe('OrgHierarchyService', () => {
     expect(http.get).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/root1/export')
   })
 
-  it('uploadFreameworkTemplate should POST form data with framework id', () => {
+  it('uploadFreameworkTemplate should build an undefined org id when neither identifier nor id is present', () => {
     const formData: any = { file: 'x' }
     service.uploadFreameworkTemplate(formData, { orgHierarchyFrameworkId: 'fw1' })
     expect(http.post).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/undefined', formData)
@@ -71,6 +71,21 @@ describe('OrgHierarchyService', () => {
     const formData: any = { file: 'x' }
     service.uploadFreameworkTemplate(formData, { id: 'state-1' })
     expect(http.post).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/state-1', formData)
+  })
+
+  it('uploadFreameworkTemplate should fall back to id when identifier is an empty string', () => {
+    const formData: any = { file: 'x' }
+    service.uploadFreameworkTemplate(formData, { identifier: '', id: 'state-2' })
+    expect(http.post).toHaveBeenCalledWith('/apis/proxies/v8/org/v2/hierarchy/bulk/link/state-2', formData)
+  })
+
+  it('downloadFileLog should emit the blob returned by the API', done => {
+    const blob = new Blob(['log'])
+    http.get.mockReturnValueOnce(of(blob))
+    service.downloadFileLog('log.xlsx').subscribe((res: Blob) => {
+      expect(res).toBe(blob)
+      done()
+    })
   })
 
   it('getOrgReadData should POST to org read', () => {
