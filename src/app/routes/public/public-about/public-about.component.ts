@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core'
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout'
-import { DomSanitizer, SafeResourceUrl, SafeStyle } from '@angular/platform-browser'
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser'
 import { map } from 'rxjs/operators'
 import { ConfigurationsService, NsPage } from '@sunbird-cb/utils-v2'
 import { Subscription } from 'rxjs'
@@ -15,8 +15,8 @@ import { IAboutObject } from './about.model'
 })
 export class PublicAboutComponent implements OnInit, OnDestroy {
   objectKeys = Object.keys
-  headerBanner: SafeStyle | null = null
-  footerBanner: SafeStyle | null = null
+  headerBanner: string | null = null
+  footerBanner: string | null = null
   pageNavbar: Partial<NsPage.INavBackground> = this.configSvc.pageNavBar
   aboutPage: IAboutObject | null = null
   private subscriptionAbout: Subscription | null = null
@@ -38,19 +38,17 @@ export class PublicAboutComponent implements OnInit, OnDestroy {
     this.subscriptionAbout = this.activateRoute.data.subscribe(data => {
       this.aboutPage = data.pageData.data
       if (this.aboutPage && this.aboutPage.banner && this.aboutPage.banner.videoLink) {
-        this.videoLink = this.domSanitizer.bypassSecurityTrustResourceUrl(
-          this.aboutPage.banner.videoLink,
-        )
+        // iframe [src] requires a SafeResourceUrl; trust only http(s) URLs
+        const link = this.aboutPage.banner.videoLink
+        if (/^https?:\/\//i.test(link)) {
+          this.videoLink = this.domSanitizer.bypassSecurityTrustResourceUrl(link) // NOSONAR - protocol validated above
+        }
       }
     })
 
     if (this.configSvc.instanceConfig) {
-      (this.headerBanner = this.domSanitizer.bypassSecurityTrustStyle(
-        `url('${this.configSvc.instanceConfig.logos.aboutHeader}')`,
-      )),
-        (this.footerBanner = this.domSanitizer.bypassSecurityTrustStyle(
-          `url('${this.configSvc.instanceConfig.logos.aboutFooter}')`,
-        ))
+      this.headerBanner = `url('${this.configSvc.instanceConfig.logos.aboutHeader}')`
+      this.footerBanner = `url('${this.configSvc.instanceConfig.logos.aboutFooter}')`
     }
   }
 

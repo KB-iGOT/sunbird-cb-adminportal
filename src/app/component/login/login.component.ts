@@ -1,5 +1,4 @@
 import { Component, OnDestroy, OnInit } from '@angular/core'
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser'
 import { ActivatedRoute } from '@angular/router'
 import { ConfigurationsService } from '@sunbird-cb/utils-v2' // AuthKeycloakService
 import { Subscription } from 'rxjs'
@@ -18,7 +17,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   productLogoWidth: string | undefined = ''
   showIconBackground = false
   developedBy = ''
-  appIcon: SafeUrl | null = null
+  appIcon: string | null = null
   // todo what to do for client login
   isClientLogin = false
   loginConfig: IWSPublicLoginConfig | null = null
@@ -33,13 +32,10 @@ export class LoginComponent implements OnInit, OnDestroy {
     private activateRoute: ActivatedRoute,
     // private authSvc: AuthKeycloakService,
     private configSvc: ConfigurationsService,
-    private domSanitizer: DomSanitizer,
   ) {
     const instanceConfig = this.configSvc.instanceConfig
     if (instanceConfig) {
-      this.appIcon = this.domSanitizer.bypassSecurityTrustResourceUrl(
-        instanceConfig.logos.appTransparent,
-      )
+      this.appIcon = instanceConfig.logos.appTransparent
       this.productLogo = instanceConfig.logos.company
       this.developedBy = instanceConfig.logos.developedBy
     }
