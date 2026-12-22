@@ -12,7 +12,7 @@ export class AppPublicNavBarComponent implements OnInit {
   logo = ''
   appName = ''
   navBar: Partial<NsPage.INavBackground> | null = null
-  constructor(private configSvc: ConfigurationsService) { }
+  constructor(private readonly configSvc: ConfigurationsService) { }
 
   public get showPublicNavbar(): boolean {
     return true
