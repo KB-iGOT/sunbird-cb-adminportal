@@ -19,7 +19,6 @@ describe('PublicAboutComponent', () => {
     }
 
     domSanitizerMock = {
-      bypassSecurityTrustStyle: jest.fn((style: string) => style), // return the style directly
       bypassSecurityTrustResourceUrl: jest.fn((url: string) => url), // return the URL directly
     }
 
@@ -75,13 +74,6 @@ describe('PublicAboutComponent', () => {
 
   it('should set header and footer banners on ngOnInit', () => {
     component.ngOnInit()
-
-    expect(domSanitizerMock.bypassSecurityTrustStyle).toHaveBeenCalledWith(
-      `url('headerLogoUrl')`
-    )
-    expect(domSanitizerMock.bypassSecurityTrustStyle).toHaveBeenCalledWith(
-      `url('footerLogoUrl')`
-    )
 
     expect(component.headerBanner).toBe('url(\'headerLogoUrl\')')
     expect(component.footerBanner).toBe('url(\'footerLogoUrl\')')

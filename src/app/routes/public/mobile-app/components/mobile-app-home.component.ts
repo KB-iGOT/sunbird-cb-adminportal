@@ -1,6 +1,5 @@
 import { Platform } from '@angular/cdk/platform'
 import { Component, OnDestroy, OnInit } from '@angular/core'
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser'
 import { ActivatedRoute, Data } from '@angular/router'
 import { ConfigurationsService, NsPage } from '@sunbird-cb/utils-v2'
 import { Subscription } from 'rxjs'
@@ -10,7 +9,6 @@ interface IMobileAppLink {
   appsAndroid: string
   appsAndroidMirror?: string
   appsIos: string
-  appsIosSanitized?: SafeUrl
   showQrCode?: boolean
   code?: string
   isClient?: boolean
@@ -44,7 +42,6 @@ export class MobileAppHomeComponent implements OnInit, OnDestroy {
   pageNavbar: Partial<NsPage.INavBackground> = this.configSvc.pageNavBar
 
   constructor(
-    private sanitizer: DomSanitizer,
     private route: ActivatedRoute,
     private matPlatform: Platform,
     private mobileService: MobileAppsService,
@@ -64,9 +61,6 @@ export class MobileAppHomeComponent implements OnInit, OnDestroy {
         if (this.mobileLinks) {
           this.isClient = this.mobileLinks.isClient || false
           this.mobilePlatformCode = this.mobileLinks.code
-          this.mobileLinks.appsIosSanitized = this.sanitizer.bypassSecurityTrustUrl(
-            this.mobileLinks.appsIos,
-          )
           if (this.mobileLinks.showQrCode) {
             this.isAndroidPlayStoreLink = true
           }

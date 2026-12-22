@@ -1,6 +1,5 @@
 import { SimpleChange, SimpleChanges } from '@angular/core'
 import { Router, NavigationStart, NavigationEnd } from '@angular/router'
-import { DomSanitizer } from '@angular/platform-browser'
 import { BehaviorSubject, Subject } from 'rxjs'
 
 import { AppNavBarComponent } from './app-nav-bar.component'
@@ -47,13 +46,8 @@ describe('AppNavBarComponent', () => {
     cancelPopupTour = jest.fn();
   }
 
-  class MockDomSanitizer {
-    bypassSecurityTrustResourceUrl = jest.fn().mockReturnValue('sanitized-url');
-  }
-
   let component: AppNavBarComponent
   let configService: MockConfigurationsService
-  let domSanitizer: MockDomSanitizer
   let tourService: MockTourService
   let router: MockRouter
   let navigationSvc: { breadcrumnItems: BehaviorSubject<any> }
@@ -63,12 +57,10 @@ describe('AppNavBarComponent', () => {
     router = new MockRouter()
     configService = new MockConfigurationsService()
     tourService = new MockTourService()
-    domSanitizer = new MockDomSanitizer()
     navigationSvc = { breadcrumnItems: new BehaviorSubject<any>(null) }
 
     // Create component with mocks
     component = new AppNavBarComponent(
-      domSanitizer as unknown as DomSanitizer,
       configService as unknown as ConfigurationsService,
       tourService as unknown as CustomTourService,
       router as unknown as Router,
@@ -86,9 +78,9 @@ describe('AppNavBarComponent', () => {
 
     expect(component.mode).toBe('top')
     expect(component.btnAppsConfig).toBeDefined()
-    expect(component.appIcon).toBe('sanitized-url')
+    expect(component.appIcon).toBe('app-logo-url')
     expect(component.instanceVal).toBe('test-org')
-    expect(component.appBottomIcon).toBe('sanitized-url')
+    expect(component.appBottomIcon).toBe('bottom-nav-logo-url')
     expect(component.primaryNavbarBackground).toEqual({ color: 'test-color' })
     expect(component.pageNavbar).toEqual({ color: 'page-color' })
     expect(component.primaryNavbarConfig).toEqual({ config: 'test-config' })
@@ -252,7 +244,6 @@ describe('AppNavBarComponent', () => {
 
     // Create a new component with these restrictions
     component = new AppNavBarComponent(
-      domSanitizer as unknown as DomSanitizer,
       configService as unknown as ConfigurationsService,
       tourService as unknown as CustomTourService,
       router as unknown as Router,

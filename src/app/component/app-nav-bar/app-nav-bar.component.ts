@@ -1,5 +1,4 @@
 import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core'
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser'
 import { IBtnAppsConfig, CustomTourService } from '@sunbird-cb/collection'
 import { NsWidgetResolver } from '@sunbird-cb/resolver-v2'
 import { ConfigurationsService, NsInstanceConfig, NsPage } from '@sunbird-cb/utils-v2'
@@ -25,8 +24,8 @@ export class AppNavBarComponent implements OnInit, OnChanges {
   }
   instanceVal = ''
   btnAppsConfig!: NsWidgetResolver.IRenderConfigWithTypedData<IBtnAppsConfig>
-  appIcon: SafeUrl | null = null
-  appBottomIcon?: SafeUrl
+  appIcon: string | null = null
+  appBottomIcon?: string
   primaryNavbarBackground: Partial<NsPage.INavBackground> | null = null
   primaryNavbarConfig: NsInstanceConfig.IPrimaryNavbarConfig | null = null
   pageNavbar: Partial<NsPage.INavBackground> | null = null
@@ -38,7 +37,6 @@ export class AppNavBarComponent implements OnInit, OnChanges {
   popupTour: any
   breadcrumbData: BackBreadcrumb[] = []
   constructor(
-    private domSanitizer: DomSanitizer,
     private configSvc: ConfigurationsService,
     private tourService: CustomTourService,
     private router: Router,
@@ -77,14 +75,10 @@ export class AppNavBarComponent implements OnInit, OnChanges {
     })
 
     if (this.configSvc.instanceConfig) {
-      this.appIcon = this.domSanitizer.bypassSecurityTrustResourceUrl(
-        this.configSvc.instanceConfig.logos.app,
-      )
+      this.appIcon = this.configSvc.instanceConfig.logos.app
       this.instanceVal = this.configSvc.rootOrg || ''
       if (this.configSvc.instanceConfig.logos.appBottomNav) {
-        this.appBottomIcon = this.domSanitizer.bypassSecurityTrustResourceUrl(
-          this.configSvc.instanceConfig.logos.appBottomNav,
-        )
+        this.appBottomIcon = this.configSvc.instanceConfig.logos.appBottomNav
       }
       this.primaryNavbarBackground = this.configSvc.primaryNavBar
       this.pageNavbar = this.configSvc.pageNavBar

@@ -1,5 +1,4 @@
 import { MobileAppHomeComponent } from './mobile-app-home.component'
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser'
 import { ActivatedRoute } from '@angular/router'
 import { MobileAppsService } from 'src/app/services/mobile-apps.service'
 import { ConfigurationsService } from '@sunbird-cb/utils-v2'
@@ -8,14 +7,12 @@ import { of } from 'rxjs'
 
 describe('MobileAppHomeComponent', () => {
   let component: MobileAppHomeComponent
-  let sanitizer: DomSanitizer
   let route: ActivatedRoute
   let mobileService: MobileAppsService
   let configSvc: ConfigurationsService
   let matPlatform: Platform
 
   beforeEach(() => {
-    sanitizer = { bypassSecurityTrustUrl: jest.fn() } as unknown as DomSanitizer
     route = {
       data: of({
         pageData: {
@@ -33,7 +30,7 @@ describe('MobileAppHomeComponent', () => {
     configSvc = { pageNavBar: {} } as unknown as ConfigurationsService
     matPlatform = { IOS: false } as unknown as Platform
 
-    component = new MobileAppHomeComponent(sanitizer, route, matPlatform, mobileService, configSvc)
+    component = new MobileAppHomeComponent(route, matPlatform, mobileService, configSvc)
   })
 
   it('should initialize component and set mobileLinks', (done) => {
@@ -47,17 +44,6 @@ describe('MobileAppHomeComponent', () => {
       expect(component.mobilePlatformCode).toBe('some-code')
       done()
     })
-  })
-
-  it('should sanitize the ios URL correctly', () => {
-    // Mocking sanitizer
-    const sanitizedUrl: SafeUrl = {} as SafeUrl
-    sanitizer.bypassSecurityTrustUrl = jest.fn().mockReturnValue(sanitizedUrl)
-
-    component.ngOnInit()
-
-    expect(sanitizer.bypassSecurityTrustUrl).toHaveBeenCalledWith('ios-url')
-    expect(component.mobileLinks?.appsIosSanitized).toBe(sanitizedUrl)
   })
 
   it('should set isAndroidPlayStoreLink to true if showQrCode is true', (done) => {
