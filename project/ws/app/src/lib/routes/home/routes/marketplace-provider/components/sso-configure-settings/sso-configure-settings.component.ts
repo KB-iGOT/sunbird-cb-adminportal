@@ -112,6 +112,7 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
         this.patchLtiForm(this.providerDetails?.data?.ltiConfiguration || {})
       }
       this.settingsType = 'LTI'
+      this.marketplaceService.setSavedIntegrationProtocol('LTI')
       return true
     }
     if (this.savedProtocol) {
@@ -254,7 +255,8 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
     }
   }
 
-  fetchSSOSettings() {
+  // forceRefresh: call the SSO read API for the latest data (after a save/change) instead of the stored response
+  fetchSSOSettings(forceRefresh = false) {
     if (this.providerDetails && this.providerDetails.id) {
       if (this.applyProviderProtocol()) {
         // LTI provider: SSO configuration is not applicable, so skip the SSO API
@@ -266,10 +268,15 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
 
       this.addEmptyMapperIfNone()
 
-      this.marketplaceService.getSSOConfiguration(this.providerDetails.id).subscribe({
+      const ssoConfiguration$ = forceRefresh
+        ? this.marketplaceService.getSSOConfiguration(this.providerDetails.id)
+        : this.marketplaceService.getSavedSSOConfiguration(this.providerDetails.id)
+      ssoConfiguration$.subscribe({
         next: (response: any) => {
           if (response && response.params?.status === 'success' && Object.keys(response?.result?.ssoData || {}).length > 0) {
             this.SSOConfigurationData = response?.result?.ssoData
+            // Runs after a create/update as well, so the shared saved-protocol value updates as soon as SSO is saved
+            this.marketplaceService.setSavedIntegrationProtocol('sso')
             this.loadSSODetails.emit(this.SSOConfigurationData)
 
             const { mappers } = this.SSOConfigurationData || {}
@@ -334,7 +341,7 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
     this.marketplaceService.createSSOConfiguration(this.providerDetails.id, payload).subscribe({
       next: (response: any) => {
         if (response && response.params?.status === 'success') {
-          this.fetchSSOSettings()
+          this.fetchSSOSettings(true)
           this.showSnackBar('SSO Configuration created successfully', 'success')
         } else {
           this.showSnackBar(response?.params?.errmsg || 'Failed to create SSO Configuration', 'error')
@@ -397,7 +404,7 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
     this.marketplaceService.updateSSOConfiguration(this.providerDetails.id, payload).subscribe({
       next: (response: any) => {
         if (response && response.params?.status === 'success') {
-          this.fetchSSOSettings()
+          this.fetchSSOSettings(true)
           this.showSnackBar('SSO Configuration updated successfully', 'success')
 
           // Mark all controls as not touched and not dirty

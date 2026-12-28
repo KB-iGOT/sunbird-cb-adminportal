@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { NO_ERRORS_SCHEMA } from '@angular/core'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { ActivatedRoute } from '@angular/router'
-import { BehaviorSubject, of } from 'rxjs'
+import { BehaviorSubject, of, throwError } from 'rxjs'
 import { ConfigurationsService } from '@sunbird-cb/utils-v2'
 
 import { ConfigureProviderComponent } from './configure-provider.component'
@@ -21,6 +21,11 @@ describe('ConfigureProviderComponent', () => {
       newProviderAdded: new BehaviorSubject<any>(null),
       providerSettingsSaved: new BehaviorSubject<boolean>(false),
       getProviderDetails: jest.fn().mockReturnValue(of({ result: { id: '1' } })),
+      getSavedSSOConfiguration: jest.fn().mockReturnValue(of({ params: { status: 'success' }, result: {} })),
+      clearSavedSSOConfiguration: jest.fn(),
+      savedIntegrationProtocol: new BehaviorSubject<string>(''),
+      get savedIntegrationProtocolValue() { return this.savedIntegrationProtocol.value },
+      setSavedIntegrationProtocol(protocol: string) { this.savedIntegrationProtocol.next(protocol) },
     }
     TestBed.configureTestingModule({
       declarations: [ConfigureProviderComponent],
@@ -88,6 +93,47 @@ describe('ConfigureProviderComponent', () => {
       component.openProviderSettings()
       expect(component.activeMenuItem).toBe('provider_settings')
       expect(marketPlaceSvc.currentMenuItem.value.slug).toBe('provider_settings')
+    })
+  })
+
+  describe('Saved integration protocol', () => {
+    it('should stay unsaved when the provider has no SSO configuration', () => {
+      expect(marketPlaceSvc.getSavedSSOConfiguration).toHaveBeenCalledWith('1')
+      expect(marketPlaceSvc.savedIntegrationProtocol.value).toBe('')
+    })
+
+    it('should be LTI, without reading SSO, when the provider protocol is LTI', () => {
+      marketPlaceSvc.getSavedSSOConfiguration.mockClear()
+      marketPlaceSvc.getProviderDetails.mockReturnValue(of({ result: { id: '1', data: { protocol: 'lti' } } }))
+      component.getProviderDetails(true)
+      expect(marketPlaceSvc.savedIntegrationProtocol.value).toBe('LTI')
+      expect(marketPlaceSvc.getSavedSSOConfiguration).not.toHaveBeenCalled()
+    })
+
+    it('should be sso when the SSO read API returns a saved configuration', () => {
+      marketPlaceSvc.getSavedSSOConfiguration.mockReturnValue(of({ params: { status: 'success' }, result: { ssoData: { ssoId: 's1' } } }))
+      component.getProviderDetails(true)
+      expect(marketPlaceSvc.savedIntegrationProtocol.value).toBe('sso')
+    })
+
+    it('should not read SSO again once a protocol is known', () => {
+      marketPlaceSvc.savedIntegrationProtocol.next('sso')
+      marketPlaceSvc.getSavedSSOConfiguration.mockClear()
+      component.getProviderDetails(true)
+      expect(marketPlaceSvc.getSavedSSOConfiguration).not.toHaveBeenCalled()
+    })
+
+    it('should stay unsaved when the SSO read API fails', () => {
+      marketPlaceSvc.getSavedSSOConfiguration.mockReturnValue(throwError(() => new Error('404')))
+      component.getProviderDetails(true)
+      expect(marketPlaceSvc.savedIntegrationProtocol.value).toBe('')
+    })
+
+    it('should be forgotten when the provider page is left', () => {
+      marketPlaceSvc.savedIntegrationProtocol.next('LTI')
+      component.ngOnDestroy()
+      expect(marketPlaceSvc.savedIntegrationProtocol.value).toBe('')
+      expect(marketPlaceSvc.clearSavedSSOConfiguration).toHaveBeenCalled()
     })
   })
 

@@ -26,6 +26,9 @@ describe('SsoConfigureSettingsComponent', () => {
   beforeEach(() => {
     marketplaceService = {
       getSSOConfiguration: jest.fn().mockReturnValue(of({ params: { status: 'success' }, result: {} })),
+      setSavedIntegrationProtocol: jest.fn(),
+      // a normal load reads through the stored response; here it simply passes on to the API mock
+      getSavedSSOConfiguration: jest.fn((partnerId: string) => marketplaceService.getSSOConfiguration(partnerId)),
       createSSOConfiguration: jest.fn(),
       updateSSOConfiguration: jest.fn(),
       updateProvider: jest.fn().mockReturnValue(of({ params: { status: 'success' } })),
@@ -181,6 +184,7 @@ describe('SsoConfigureSettingsComponent', () => {
     expect(component.isProtocolLocked).toBe(true)
     expect(component.isSavedConfiguration).toBe(true)
     expect(marketplaceService.getSSOConfiguration).not.toHaveBeenCalled()
+    expect(marketplaceService.setSavedIntegrationProtocol).toHaveBeenCalledWith('LTI')
   })
 
   it('does not lock the protocol for a first-time provider and hides the identity fields until saved', () => {
@@ -295,6 +299,9 @@ describe('SsoConfigureSettingsComponent - behaviour', () => {
     jest.useFakeTimers()
     marketplaceService = {
       getSSOConfiguration: jest.fn().mockReturnValue(of({ params: { status: 'success' }, result: {} })),
+      setSavedIntegrationProtocol: jest.fn(),
+      // a normal load reads through the stored response; here it simply passes on to the API mock
+      getSavedSSOConfiguration: jest.fn((partnerId: string) => marketplaceService.getSSOConfiguration(partnerId)),
       createSSOConfiguration: jest.fn().mockReturnValue(of({ params: { status: 'success' } })),
       updateSSOConfiguration: jest.fn().mockReturnValue(of({ params: { status: 'success' } })),
     }
@@ -520,6 +527,7 @@ describe('SsoConfigureSettingsComponent - behaviour', () => {
       marketplaceService.getSSOConfiguration.mockReturnValue(of({ params: { status: 'success' }, result: { ssoData } }))
       component.fetchSSOSettings()
       expect(emitted).toHaveBeenCalledWith(ssoData)
+      expect(marketplaceService.setSavedIntegrationProtocol).toHaveBeenCalledWith('sso')
       expect(component.status.value).toBe(true)
       expect(component.acsUrl.value).toBe('https://example.com/acs')
       expect(component.initialSsoTestUrl).toBe('https://example.com/test')
@@ -541,6 +549,40 @@ describe('SsoConfigureSettingsComponent - behaviour', () => {
       component.fetchSSOSettings()
       expect(component.SSOConfigurationData).toBeNull()
       expect(loader.setLoaderState).toHaveBeenLastCalledWith(false)
+      expect(marketplaceService.setSavedIntegrationProtocol).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('stored SSO response vs latest data', () => {
+    it('uses the stored response (or the call in progress) on a normal load', () => {
+      marketplaceService.getSSOConfiguration.mockClear()
+      marketplaceService.getSavedSSOConfiguration.mockReturnValue(of({ params: { status: 'success' }, result: { ssoData } }))
+      component.fetchSSOSettings()
+      expect(marketplaceService.getSavedSSOConfiguration).toHaveBeenCalledWith('p1')
+      expect(marketplaceService.getSSOConfiguration).not.toHaveBeenCalled()
+      expect(component.SSOConfigurationData).toEqual(ssoData)
+    })
+
+    it('calls the SSO read API directly when asked for the latest data', () => {
+      marketplaceService.getSavedSSOConfiguration.mockClear()
+      component.fetchSSOSettings(true)
+      expect(marketplaceService.getSSOConfiguration).toHaveBeenCalledWith('p1')
+      expect(marketplaceService.getSavedSSOConfiguration).not.toHaveBeenCalled()
+    })
+
+    it('reads the latest data after a create', () => {
+      fillValidSso()
+      const spy = jest.spyOn(component, 'fetchSSOSettings')
+      component.createSSOConfigurations()
+      expect(spy).toHaveBeenCalledWith(true)
+    })
+
+    it('reads the latest data after an update', () => {
+      fillValidSso()
+      component.SSOConfigurationData = ssoData
+      const spy = jest.spyOn(component, 'fetchSSOSettings')
+      component.updateSSOConfigurations()
+      expect(spy).toHaveBeenCalledWith(true)
     })
   })
 

@@ -12,6 +12,7 @@ import { MarketplaceService } from '../../services/marketplace.service'
 describe('BulkUploadCoursesComponent', () => {
   let component: BulkUploadCoursesComponent
   let fixture: ComponentFixture<BulkUploadCoursesComponent>
+  let marketPlaceSvc: any
   const pageData = { data: { trasformContentJson: [{ spec: {}, requiredList: [] }] } }
 
   beforeEach(() => {
@@ -22,10 +23,14 @@ describe('BulkUploadCoursesComponent', () => {
         FormBuilder,
         {
           provide: MarketplaceService,
-          useValue: {
-            downloadAssetFile: jest.fn().mockReturnValue(of({})),
-            updateProvider: jest.fn().mockReturnValue(of({})),
-            uploadContent: jest.fn().mockReturnValue(of({})),
+          useFactory: () => {
+            marketPlaceSvc = {
+              downloadAssetFile: jest.fn().mockReturnValue(of({})),
+              updateProvider: jest.fn().mockReturnValue(of({})),
+              uploadContent: jest.fn().mockReturnValue(of({})),
+              savedIntegrationProtocolValue: '',
+            }
+            return marketPlaceSvc
           },
         },
         { provide: MatSnackBar, useValue: { open: jest.fn(), openFromComponent: jest.fn() } },
@@ -46,6 +51,42 @@ describe('BulkUploadCoursesComponent', () => {
   it('should read configuration data from route', () => {
     expect(component.providerConfiguration).toEqual(pageData.data)
     expect(component.configurationData).toEqual(pageData.data)
+  })
+
+  describe('required transformation controls', () => {
+    const buildControls = (protocol: string) => {
+      marketPlaceSvc.savedIntegrationProtocolValue = protocol
+      component.providerConfiguration = {
+        trasformContentJson: [{
+          spec: { 'Course Name': 'name', Duration: 'duration', 'Launch Url': 'launchUrl', Topic: 'topic' },
+          requiredList: ['Course Name', 'Duration'],
+          ltiRequiredList: ['Launch Url', 'Duration'],
+        }],
+      }
+      component.transFormContentKeysAndControls = []
+      component.initializTransforamtionControls()
+      return component.transFormContentKeysAndControls
+        .filter((control: any) => control.isRequired)
+        .map(control => control.controlName)
+    }
+
+    it('should require only requiredList when the saved protocol is SSO', () => {
+      expect(buildControls('sso')).toEqual(['CourseName', 'Duration'])
+      expect(component.transforamtionForm.get('LaunchUrl')!.hasError('required')).toBe(false)
+    })
+
+    it('should also require ltiRequiredList (without duplicates) when the saved protocol is LTI', () => {
+      expect(buildControls('LTI')).toEqual(['CourseName', 'Duration', 'LaunchUrl'])
+      expect(component.getTransformationRequiredList()).toEqual(['Course Name', 'Duration', 'Launch Url'])
+      expect(component.transforamtionForm.get('LaunchUrl')!.hasError('required')).toBe(true)
+      expect(component.transforamtionForm.get('Topic')!.hasError('required')).toBe(false)
+    })
+
+    it('should keep requiredList when an LTI provider has no ltiRequiredList configured', () => {
+      marketPlaceSvc.savedIntegrationProtocolValue = 'LTI'
+      component.providerConfiguration = { trasformContentJson: [{ spec: {}, requiredList: ['Course Name'] }] }
+      expect(component.getTransformationRequiredList()).toEqual(['Course Name'])
+    })
   })
 
   it('should strip surrounding quotes and whitespace from csv headers', () => {

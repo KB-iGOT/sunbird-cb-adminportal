@@ -47,6 +47,7 @@ describe('SsoIntegrationComponent', () => {
       ltiSSOTest: jest.fn().mockReturnValue(of({ responseCode: 'OK', params: { status: 'Success' } })),
       updateProvider: jest.fn().mockReturnValue(of({ responseCode: 'OK', result: { id: 'r1' } })),
       updateSSOConfiguration: jest.fn().mockReturnValue(of({ result: { ssoData: { ssoId: 's1' } } })),
+      setSavedIntegrationProtocol: jest.fn(),
     }
     snackBar = { openFromComponent: jest.fn() }
     component = new SsoIntegrationComponent(dialog, marketplaceService, snackBar)
@@ -110,6 +111,7 @@ describe('SsoIntegrationComponent', () => {
       expect(marketplaceService.updateProvider.mock.calls[0][0].data.ltiConfiguration.clientId).toBe('client')
       expect(settings.ltiForm.dirty).toBe(false)
       expect(emitted).toHaveBeenCalledWith(true)
+      expect(marketplaceService.setSavedIntegrationProtocol).toHaveBeenCalledWith('LTI')
       expect(component.providerResponse).toEqual({ id: 'r' })
       expect(snackBar.openFromComponent).toHaveBeenCalled()
     })
@@ -294,7 +296,7 @@ describe('SsoIntegrationComponent', () => {
       expect(component.ssoConfigurations).toEqual({ ssoId: 's1' })
       jest.advanceTimersByTime(1000)
       expect(dialogRef.close).toHaveBeenCalled()
-      expect(component.ssoConfigurationSettings.fetchSSOSettings).toHaveBeenCalled()
+      expect(component.ssoConfigurationSettings.fetchSSOSettings).toHaveBeenCalledWith(true)
       expect(emitted).toHaveBeenCalledWith(true)
     })
 

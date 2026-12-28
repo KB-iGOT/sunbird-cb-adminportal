@@ -78,6 +78,7 @@ export class SsoIntegrationComponent implements OnInit {
           ltiForm.markAsPristine()
           ltiForm.markAsUntouched()
           this.showSnackBar('LTI configuration saved successfully', 'success')
+          this.marketplaceService.setSavedIntegrationProtocol('LTI')
           this.loadProviderDetails.emit(true)
           this.providerResponse = response?.result
         } else {
@@ -227,7 +228,8 @@ export class SsoIntegrationComponent implements OnInit {
 
         setTimeout(() => {
           dialogRef.close()
-          this.ssoConfigurationSettings?.fetchSSOSettings()
+          // the test updated the SSO configuration, so read the latest data instead of the stored response
+          this.ssoConfigurationSettings?.fetchSSOSettings(true)
           this.loadProviderDetails.emit(true)
         }, 1000)
       },

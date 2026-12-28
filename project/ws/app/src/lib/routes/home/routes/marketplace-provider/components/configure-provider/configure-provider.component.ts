@@ -83,6 +83,8 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
       this.externalsvc.breadcrumnItems.next([])
     }
     this.marketPlaceSvc.providerSettingsSaved.next(false)
+    this.marketPlaceSvc.setSavedIntegrationProtocol('')
+    this.marketPlaceSvc.clearSavedSSOConfiguration()
     // the provider onboarded here mustn't enable the tabs of the next onboarding
     this.marketPlaceSvc.newProviderAdded.next(null)
   }
@@ -100,6 +102,33 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
     this.marketPlaceSvc.providerSettingsSaved.next(isSaved)
   }
 
+  // Works out which integration protocol is saved, so tabs other than Integration (e.g. Add Course) know it
+  // without opening the Integration tab. LTI is saved on the provider itself; SSO lives behind the SSO read API.
+  private updateSavedIntegrationProtocol(): void {
+    const providerId = _.get(this.providerDetails, 'id')
+    if (!providerId) {
+      return
+    }
+    if (`${_.get(this.providerDetails, 'data.protocol', '')}`.trim().toUpperCase() === 'LTI') {
+      this.marketPlaceSvc.setSavedIntegrationProtocol('LTI')
+      return
+    }
+    // A saved protocol is locked, so a known value never needs to be read again
+    if (this.marketPlaceSvc.savedIntegrationProtocolValue) {
+      return
+    }
+    // Shared with the Integration tab: it reuses this response (or waits for this call) instead of calling again
+    this.marketPlaceSvc.getSavedSSOConfiguration(providerId).subscribe({
+      next: (response: any) => {
+        if (_.get(response, 'params.status') === 'success' && !_.isEmpty(_.get(response, 'result.ssoData'))) {
+          this.marketPlaceSvc.setSavedIntegrationProtocol('sso')
+        }
+      },
+      // No SSO configuration yet: the value stays '' and Add Course stays disabled
+      error: () => { },
+    })
+  }
+
   getRoutesData() {
     this.routeSubscription.add(
       this.activateRoute.data.subscribe(data => {
@@ -111,6 +140,7 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
           this.providerDetails = data.providerDetails.data.result
         }
         this.updateProviderSettingsSavedState()
+        this.updateSavedIntegrationProtocol()
         if (_.get(data, 'pageData.data.configureCertificateGuide')) {
           this.helpCenterGuide = _.get(data, 'pageData.data.configureCertificateGuide.helpCenterGuide', this.helpCenterGuide)
           this.instructionsList = _.get(data, 'pageData.data.configureCertificateGuide.instructions', this.instructionsList)
@@ -142,6 +172,7 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
           this.disableCourseCatalog = false
           this.providerDetails = responce.result
           this.updateProviderSettingsSavedState()
+          this.updateSavedIntegrationProtocol()
         },
         error: (error: HttpErrorResponse) => {
           const errmsg = _.get(error, 'error.params.errMsg', 'Something went worng, please try again later')
