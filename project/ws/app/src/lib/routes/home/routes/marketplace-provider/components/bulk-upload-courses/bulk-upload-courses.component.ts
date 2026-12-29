@@ -96,7 +96,7 @@ export class BulkUploadCoursesComponent implements OnInit, OnChanges {
     }
 
     if (trasformationJson) {
-      const requiredList = _.get(this.providerConfiguration, 'trasformContentJson[0].requiredList', [])
+      const requiredList = this.getTransformationRequiredList()
       Object.entries(trasformationJson).forEach(([key, path]) => {
         const transFormContentKeysAndControl: {
           lable: string,
@@ -117,6 +117,17 @@ export class BulkUploadCoursesComponent implements OnInit, OnChanges {
         this.transFormContentKeysAndControls.push(transFormContentKeysAndControl)
       })
     }
+  }
+
+  // Keys whose mapping is required. An LTI provider must also map the keys in ltiRequiredList.
+  // The saved protocol is always known here: Add Course (which opens this page) stays disabled until it is saved.
+  getTransformationRequiredList(): string[] {
+    const requiredList: string[] = _.get(this.providerConfiguration, 'trasformContentJson[0].requiredList', [])
+    if (this.marketPlaceSvc.savedIntegrationProtocolValue !== 'LTI') {
+      return requiredList
+    }
+    const ltiRequiredList: string[] = _.get(this.providerConfiguration, 'trasformContentJson[0].ltiRequiredList', [])
+    return _.union(requiredList, ltiRequiredList)
   }
 
   //#region (contain browsing file and related events to get drop down list)
