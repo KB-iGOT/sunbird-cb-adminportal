@@ -1,11 +1,12 @@
-import { Component, EventEmitter, Input, Output, OnInit, OnChanges, SimpleChanges, ViewChild, ElementRef } from '@angular/core'
-import { MarketplaceService } from '../../services/marketplace.service'
+import { Component, EventEmitter, Input, Output, OnInit, OnChanges, OnDestroy, SimpleChanges, ViewChild, ElementRef } from '@angular/core'
+import { MarketplaceService, SavedIntegrationProtocol } from '../../services/marketplace.service'
 import { map } from 'rxjs/operators'
 import * as _ from 'lodash'
 import { DatePipe } from '@angular/common'
 import { HttpErrorResponse } from '@angular/common/http'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { SnackbarComponent } from '@sunbird-cb/consumption'
+import { Subscription } from 'rxjs'
 
 @Component({
     selector: 'ws-app-onboarding-courses',
@@ -14,13 +15,19 @@ import { SnackbarComponent } from '@sunbird-cb/consumption'
     providers: [DatePipe],
     standalone: false
 })
-export class OnboardingCoursesComponent implements OnInit, OnChanges {
+export class OnboardingCoursesComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('fileInput', { static: false }) fileInput!: ElementRef<HTMLInputElement>
 
   @Input() providerDetails: any
   @Output() loadProviderDetails = new EventEmitter<any>()
 
   addCoursesFlag: boolean = false
+
+  // The protocol saved on the Integration tab ('LTI' | 'sso'), or '' while nothing is saved.
+  // Add Course stays disabled until it has a value.
+  savedIntegrationProtocol: SavedIntegrationProtocol = ''
+  readonly addCourseDisabledTooltip = 'Save the Integration settings to add a course'
+  private integrationSubscription?: Subscription
 
   // Upload Status Tab
   contentTableData: any
@@ -61,6 +68,9 @@ export class OnboardingCoursesComponent implements OnInit, OnChanges {
   ) { }
 
   ngOnInit(): void {
+    this.integrationSubscription = this.marketPlaceSvc.savedIntegrationProtocol.subscribe(protocol => {
+      this.savedIntegrationProtocol = protocol
+    })
     this.tableDataInitialization()
     if (this.providerDetails) {
       this.getTablesData()
@@ -71,6 +81,16 @@ export class OnboardingCoursesComponent implements OnInit, OnChanges {
     if (changes.providerDetails && changes.providerDetails.currentValue) {
       this.tableDataInitialization()
       this.getTablesData()
+    }
+  }
+
+  get isIntegrationSaved(): boolean {
+    return !!this.savedIntegrationProtocol
+  }
+
+  ngOnDestroy(): void {
+    if (this.integrationSubscription) {
+      this.integrationSubscription.unsubscribe()
     }
   }
 
@@ -337,6 +357,9 @@ export class OnboardingCoursesComponent implements OnInit, OnChanges {
   }
 
   addCourses(): void {
+    if (!this.isIntegrationSaved) {
+      return
+    }
     this.addCoursesFlag = true
   }
 

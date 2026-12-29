@@ -2,10 +2,14 @@
   <ng-container *ngIf="!addCoursesFlag">
     <div class="flex justify-between items-center mb-4">
       <p class="page-title">Courses</p>
-      <button (click)="addCourses()" mat-flat-button
-        class="flex items-center rounded-full px-4 py-2 btn-primaryr font-bold text-sm mat-btn-flat">
-        Add Course
-      </button>
+      <!-- tooltip sits on a wrapper: a disabled button fires no mouse events, so its own tooltip never shows -->
+      <span [matTooltip]="isIntegrationSaved ? '' : addCourseDisabledTooltip" matTooltipPosition="above">
+        <button (click)="addCourses()" mat-flat-button [disabled]="!isIntegrationSaved"
+          [ngClass]="{'disable-btn': !isIntegrationSaved}"
+          class="flex items-center rounded-full px-4 py-2 btn-primaryr font-bold text-sm mat-btn-flat">
+          Add Course
+        </button>
+      </span>
     </div>
 
     <ng-container *ngIf="!delayTabLoad">

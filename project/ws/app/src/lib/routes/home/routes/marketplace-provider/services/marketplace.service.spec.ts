@@ -1,4 +1,4 @@
-import { of, throwError } from 'rxjs'
+import { of, Subject, throwError } from 'rxjs'
 import { apiErrorMessage, MarketplaceService } from './marketplace.service'
 import { environment } from '../../../../../../../../../../src/environments/environment'
 
@@ -186,8 +186,103 @@ describe('MarketplaceService', () => {
   })
 
   it('should get the SSO configuration for a partner', () => {
-    service.getSSOConfiguration('partner-1')
+    service.getSSOConfiguration('partner-1').subscribe()
     expect(httpClient.get).toHaveBeenCalledWith('/apis/proxies/v8/sso/read/partner-1')
+  })
+
+  describe('stored SSO configuration', () => {
+    const savedResponse = { params: { status: 'success' }, result: { ssoData: { ssoId: 's1' } } }
+
+    it('should call the API once and reuse the stored response afterwards', () => {
+      httpClient.get.mockReturnValue(of(savedResponse))
+      const first = jest.fn()
+      const second = jest.fn()
+      service.getSavedSSOConfiguration('partner-1').subscribe(first)
+      service.getSavedSSOConfiguration('partner-1').subscribe(second)
+      expect(httpClient.get).toHaveBeenCalledTimes(1)
+      expect(first).toHaveBeenCalledWith(savedResponse)
+      expect(second).toHaveBeenCalledWith(savedResponse)
+    })
+
+    it('should wait for the call in progress instead of calling the API again', () => {
+      const pending = new Subject<any>()
+      httpClient.get.mockReturnValue(pending)
+      const parent = jest.fn()
+      const integrationTab = jest.fn()
+      service.getSavedSSOConfiguration('partner-1').subscribe(parent)
+      service.getSavedSSOConfiguration('partner-1').subscribe(integrationTab)
+      expect(httpClient.get).toHaveBeenCalledTimes(1)
+      pending.next(savedResponse)
+      pending.complete()
+      expect(parent).toHaveBeenCalledWith(savedResponse)
+      expect(integrationTab).toHaveBeenCalledWith(savedResponse)
+    })
+
+    it('should always call the API for the latest data and store it', () => {
+      httpClient.get.mockReturnValue(of(savedResponse))
+      service.getSavedSSOConfiguration('partner-1').subscribe()
+      const latest = { params: { status: 'success' }, result: { ssoData: { ssoId: 's2' } } }
+      httpClient.get.mockReturnValue(of(latest))
+      service.getSSOConfiguration('partner-1').subscribe()
+      expect(httpClient.get).toHaveBeenCalledTimes(2)
+      const stored = jest.fn()
+      service.getSavedSSOConfiguration('partner-1').subscribe(stored)
+      expect(httpClient.get).toHaveBeenCalledTimes(2)
+      expect(stored).toHaveBeenCalledWith(latest)
+    })
+
+    it('should not let an older call that finishes late overwrite the latest data', () => {
+      const older = new Subject<any>()
+      httpClient.get.mockReturnValueOnce(older)
+      service.getSavedSSOConfiguration('partner-1').subscribe()
+      const latest = { params: { status: 'success' }, result: { ssoData: { ssoId: 's2' } } }
+      httpClient.get.mockReturnValueOnce(of(latest))
+      service.getSSOConfiguration('partner-1').subscribe()
+      older.next(savedResponse)
+      older.complete()
+      const stored = jest.fn()
+      service.getSavedSSOConfiguration('partner-1').subscribe(stored)
+      expect(stored).toHaveBeenCalledWith(latest)
+    })
+
+    it('should not store a failed response, so the next load calls the API again', () => {
+      httpClient.get.mockReturnValue(throwError(() => new Error('500')))
+      service.getSavedSSOConfiguration('partner-1').subscribe({ error: () => { } })
+      httpClient.get.mockReturnValue(of(savedResponse))
+      service.getSavedSSOConfiguration('partner-1').subscribe()
+      expect(httpClient.get).toHaveBeenCalledTimes(2)
+    })
+
+    it('should not reuse the response of another partner', () => {
+      httpClient.get.mockReturnValue(of(savedResponse))
+      service.getSavedSSOConfiguration('partner-1').subscribe()
+      service.getSavedSSOConfiguration('partner-2').subscribe()
+      expect(httpClient.get).toHaveBeenCalledTimes(2)
+    })
+
+    it('should forget the stored response when cleared', () => {
+      httpClient.get.mockReturnValue(of(savedResponse))
+      service.getSavedSSOConfiguration('partner-1').subscribe()
+      service.clearSavedSSOConfiguration()
+      service.getSavedSSOConfiguration('partner-1').subscribe()
+      expect(httpClient.get).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('saved integration protocol', () => {
+    it('should give the saved protocol value, not just whether one is saved', () => {
+      expect(service.savedIntegrationProtocolValue).toBe('')
+      service.setSavedIntegrationProtocol('LTI')
+      expect(service.savedIntegrationProtocolValue).toBe('LTI')
+    })
+
+    it('should not emit again when the same protocol is set', () => {
+      const listener = jest.fn()
+      service.savedIntegrationProtocol.subscribe(listener)
+      service.setSavedIntegrationProtocol('sso')
+      service.setSavedIntegrationProtocol('sso')
+      expect(listener.mock.calls.map(call => call[0])).toEqual(['', 'sso'])
+    })
   })
 
   it('should create the SSO configuration for a partner', () => {

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http'
 import { Injectable } from '@angular/core'
-import { BehaviorSubject, Observable } from 'rxjs'
+import { BehaviorSubject, Observable, of } from 'rxjs'
+import { finalize, shareReplay, tap } from 'rxjs/operators'
 import * as _ from 'lodash'
 import { environment } from '../../../../../../../../../../src/environments/environment'
 const API_END_POINTS = {
@@ -53,6 +54,8 @@ export function apiErrorMessage(error: any): string {
   return message ? message.trim() : API_ERROR_FALLBACK
 }
 
+export type SavedIntegrationProtocol = '' | 'sso' | 'LTI'
+
 @Injectable({
   providedIn: 'root',
 })
@@ -61,6 +64,27 @@ export class MarketplaceService {
   newProviderAdded: BehaviorSubject<any> = new BehaviorSubject<any>(null);
   // true once the provider settings (licence type and over all limit) are saved, which unlocks Access Settings
   providerSettingsSaved: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false)
+  // Protocol saved on the Integration tab of the current provider: 'LTI', 'sso', or '' while nothing is saved.
+  // Once saved the protocol is locked, so it only moves from '' to a value (it is reset when the provider page closes).
+  savedIntegrationProtocol: BehaviorSubject<SavedIntegrationProtocol> = new BehaviorSubject<SavedIntegrationProtocol>('')
+
+  // The saved protocol itself ('LTI' | 'sso'), or '' while nothing is saved
+  get savedIntegrationProtocolValue(): SavedIntegrationProtocol {
+    return this.savedIntegrationProtocol.value
+  }
+
+  // Last successful SSO read response, kept so the parent page and the Integration tab share one API call
+  private ssoConfigurationResponse: { partnerId: string, response: any } | null = null
+  // SSO read call still in progress, so a second caller waits for it instead of calling the API again
+  private ssoConfigurationInProgress: { partnerId: string, request: Observable<any> } | null = null
+  // Only the latest SSO read may store its response, so an older call finishing late can't overwrite fresher data
+  private ssoConfigurationRequestId = 0
+
+  setSavedIntegrationProtocol(protocol: SavedIntegrationProtocol) {
+    if (this.savedIntegrationProtocol.value !== protocol) {
+      this.savedIntegrationProtocol.next(protocol)
+    }
+  }
 
   constructor(
     private http: HttpClient,
@@ -229,8 +253,44 @@ export class MarketplaceService {
   }
   //#endregion
 
+  // Always calls the SSO read API (use it after a save/change to get the latest data) and stores the response
   getSSOConfiguration(partnerId: string): Observable<any> {
-    return this.http.get(`${API_END_POINTS.GET_SSO_CONFIGURATION(partnerId)}`)
+    this.ssoConfigurationRequestId = 1 + this.ssoConfigurationRequestId
+    const requestId = this.ssoConfigurationRequestId
+    const request = this.http.get(`${API_END_POINTS.GET_SSO_CONFIGURATION(partnerId)}`).pipe(
+      tap((response: any) => {
+        if (requestId === this.ssoConfigurationRequestId && _.get(response, 'params.status') === 'success') {
+          this.ssoConfigurationResponse = { partnerId, response }
+        }
+      }),
+      finalize(() => {
+        if (requestId === this.ssoConfigurationRequestId) {
+          this.ssoConfigurationInProgress = null
+        }
+      }),
+      // every subscriber of an in-progress call shares its single HTTP request and gets its response
+      shareReplay(1),
+    )
+    this.ssoConfigurationInProgress = { partnerId, request }
+    return request
+  }
+
+  // Returns the stored SSO read response; waits for the call in progress; calls the API only when neither exists
+  getSavedSSOConfiguration(partnerId: string): Observable<any> {
+    if (this.ssoConfigurationResponse && this.ssoConfigurationResponse.partnerId === partnerId) {
+      return of(this.ssoConfigurationResponse.response)
+    }
+    if (this.ssoConfigurationInProgress && this.ssoConfigurationInProgress.partnerId === partnerId) {
+      return this.ssoConfigurationInProgress.request
+    }
+    return this.getSSOConfiguration(partnerId)
+  }
+
+  // Forgets the stored SSO response, e.g. when the provider page is left
+  clearSavedSSOConfiguration() {
+    this.ssoConfigurationRequestId = 1 + this.ssoConfigurationRequestId
+    this.ssoConfigurationResponse = null
+    this.ssoConfigurationInProgress = null
   }
 
   createSSOConfiguration(partnerId: string, formBody: any) {
