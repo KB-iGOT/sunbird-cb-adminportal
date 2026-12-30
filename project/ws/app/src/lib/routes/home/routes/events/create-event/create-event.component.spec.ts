@@ -340,6 +340,56 @@ describe('CreateEventComponent', () => {
 		})
 	})
 
+	describe('Create payload', () => {
+		const presenter = { name: 'Test', email: 'test[at]example[dot]com', type: 'Karmayogi User', mdoName: 'Test Org' }
+
+		const submit = (values: any) => {
+			mockEventsService.createEvent.mockReturnValue(of({
+				result: { identifier: 'test-event-id', versionKey: 'test-version' },
+			}))
+			mockEventsService.publishEvent.mockReturnValue(of({ result: 'success' }))
+			component.createEventForm.patchValue({
+				eventTitle: 'Test Event',
+				eventType: 'Webinar',
+				eventDate: new Date(2099, 2, 1),
+				eventTime: '10:00',
+				eventDurationHours: 1,
+				eventDurationMinutes: 30,
+				conferenceLink: 'https://test.com',
+				...values,
+			})
+
+			component.onSubmit()
+
+			return mockEventsService.createEvent.mock.calls[0][0].request.event
+		}
+
+		it('should send creatorDetails as a JSON string', () => {
+			const event = submit({ presenters: [presenter] })
+
+			expect(event.creatorDetails).toBe(JSON.stringify([presenter]))
+		})
+
+		it('should send an empty JSON array when there are no presenters', () => {
+			expect(submit({ presenters: '' }).creatorDetails).toBe('[]')
+		})
+
+		it('should end on the same day when the event does not cross midnight', () => {
+			const event = submit({})
+
+			expect(event.endDate).toBe('2099-03-01')
+			expect(event.endTime).toBe('11:30:00+05:30')
+		})
+
+		it('should roll the end date over to the next year when the event crosses midnight', () => {
+			const event = submit({ eventDate: new Date(2099, 11, 31), eventTime: '23:30' })
+
+			expect(event.startDate).toBe('2099-12-31')
+			expect(event.endDate).toBe('2100-01-01')
+			expect(event.endTime).toBe('01:00:00+05:30')
+		})
+	})
+
 	describe('Certificate confirmation', () => {
 		it('should submit after confirmation when certificate is enabled', () => {
 			const submitSpy = jest.spyOn(component, 'onSubmit').mockImplementation()

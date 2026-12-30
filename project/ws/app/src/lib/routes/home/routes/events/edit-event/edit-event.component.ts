@@ -526,51 +526,14 @@ export class EditEventComponent implements OnInit, OnDestroy {
     const endMinutes = parseInt(this.createEventForm.controls['eventDurationHours'].value) * 60
     // tslint:disable-next-line:radix
     const totalMinutes = startMinutes + endMinutes + parseInt(this.createEventForm.controls['eventDurationMinutes'].value || 0)
-    // tslint:disable-next-line:prefer-template
-    let hours = (Math.floor(totalMinutes / 60) < 10) ? '0' + Math.floor(totalMinutes / 60) : Math.floor(totalMinutes / 60)
-    // tslint:disable-next-line:prefer-template
-    const hoursStr = (Math.floor(totalMinutes / 60) < 10) ? '0' + Math.floor(totalMinutes / 60) : Math.floor(totalMinutes / 60)
-    hours = Number(hours)
-    const minutes = totalMinutes % 60
-    // tslint:disable-next-line:prefer-template
-    const minutesstr = (Math.floor(minutes) < 10) ? '0' + Math.floor(minutes) : Math.floor(minutes)
-    let finalTime
-    let newendDate
+    const startDateValue = moment(this.createEventForm.controls['eventDate'].value).format('YYYY-MM-DD')
+    const end = moment(`${startDateValue} ${this.createEventForm.controls['eventTime'].value}`, 'YYYY-MM-DD HH:mm')
+      .add(Number(eventDurationMinutes) || 0, 'minutes')
+    const finalTime = `${end.format('HH:mm')}:00+05:30`
+    // set only when the event ends on a later day than it starts
+    const newendDate = end.format('YYYY-MM-DD') !== startDateValue ? end.format('YYYY-MM-DD') : undefined
     const eventDate = moment(this.createEventForm.controls['eventDate'].value).add((totalMinutes - 330), 'minutes').valueOf()
-    if (hours < 24) {
-      if (minutes === 0) {
-        // tslint:disable-next-line:prefer-template
-        finalTime = hoursStr + ':' + '00' + ':00+05:30'
-      } else if (hours === 0) {
-        // tslint:disable-next-line:prefer-template
-        finalTime = '00' + ':' + minutesstr + ':00+05:30'
-      } else {
-        // tslint:disable-next-line:prefer-template
-        finalTime = hoursStr + ':' + minutesstr + ':00+05:30'
-      }
-    } else {
-      if (hours === 0) {
-        // tslint:disable-next-line:prefer-template
-        finalTime = '00' + ':' + minutesstr + ':00+05:30'
-      } else {
-        const fhr = Number(hours)
-        // tslint:disable-next-line:prefer-template
-        const nhr = ('0' + (fhr - 24)).slice(-2)
-        if (minutes === 0) {
-          // tslint:disable-next-line:prefer-template
-          finalTime = nhr + ':' + '00' + ':00+05:30'
-        } else {
-          // tslint:disable-next-line:prefer-template
-          finalTime = nhr + ':' + minutesstr + ':00+05:30'
-        }
-        const selectedStartDate = this.createEventForm.controls['eventDate'].value
-        // tslint:disable-next-line:prefer-template
-        const date = ('0' + (new Date(selectedStartDate).getDate() + 1)).slice(-2)
-        // tslint:disable-next-line:prefer-template
-        const month = ('0' + (new Date(selectedStartDate).getMonth() + 1)).slice(-2)
-        const year = new Date(selectedStartDate).getFullYear()
-        newendDate = `${year}-${month}-${date}`
-      }
+    if (newendDate) {
       this.events.raiseInteractTelemetry(
         {
           type: TelemetryEvents.EnumInteractTypes.CLICK,
@@ -609,7 +572,7 @@ export class EditEventComponent implements OnInit, OnDestroy {
             // recordedLinks: linkArry,
             resourceType: this.createEventForm.controls['eventType'].value,
             categoryType: 'Article',
-            creatorDetails: this.createEventForm.controls['presenters'].value,
+            creatorDetails: this.getCreatorDetails(),
             sourceName: this.department,
             startDate: moment(this.createEventForm.controls['eventDate'].value).format('YYYY-MM-DD'),
             endDate: newendDate ? newendDate : moment(this.createEventForm.controls['eventDate'].value).format('YYYY-MM-DD'),
@@ -655,7 +618,7 @@ export class EditEventComponent implements OnInit, OnDestroy {
             //registrationLink: this.youTubeUrlChange(this.createEventForm.controls['conferenceLink'].value),
             resourceType: this.createEventForm.controls['eventType'].value,
             categoryType: 'Article',
-            creatorDetails: this.createEventForm.controls['presenters'].value,
+            creatorDetails: this.getCreatorDetails(),
             sourceName: this.department,
             startDate: moment(this.createEventForm.controls['eventDate'].value).format('YYYY-MM-DD'),
             endDate: newendDate ? newendDate : moment(this.createEventForm.controls['eventDate'].value).format('YYYY-MM-DD'),
@@ -725,10 +688,20 @@ export class EditEventComponent implements OnInit, OnDestroy {
         (err: any) => {
           this.displayLoader = false
           this.disableCreateButton = false
-          this.openSnackbar(err.error.split(':')[1])
+          this.showRequestError(err)
         }
       )
     }
+  }
+
+  getCreatorDetails(): string {
+    const presenters = this.createEventForm.controls['presenters'].value || []
+    return JSON.stringify(presenters.map((presenter: any) => ({
+      name: presenter.name || presenter.firstname,
+      email: presenter.email,
+      type: presenter.type,
+      mdoName: presenter.mdoName,
+    })))
   }
 
   onSubmitClick() {
@@ -783,7 +756,9 @@ export class EditEventComponent implements OnInit, OnDestroy {
         }, 5000)
       },
       (err: any) => {
-        this.openSnackbar(err.error.split(':')[1])
+        this.displayLoader = false
+        this.disableCreateButton = false
+        this.showRequestError(err)
       }
     )
   }
@@ -805,6 +780,14 @@ export class EditEventComponent implements OnInit, OnDestroy {
     const aUTF16CodeUnits = new Uint16Array(sString.length)
     Array.prototype.forEach.call(aUTF16CodeUnits, (_el, idx, arr) => arr[idx] = sString.charCodeAt(idx))
     return { data: btoa(new Uint8Array(aUTF16CodeUnits.buffer).reduce((data, byte) => data + String.fromCharCode(byte), '')) }
+  }
+
+  private showRequestError(err: any) {
+    const error = err && err.error
+    const message = typeof error === 'string'
+      ? error.split(':')[1] || error
+      : error && error.params && error.params.errmsg
+    this.openSnackbar(message || 'Unable to update the event. Please try again.')
   }
 
   private openSnackbar(primaryMsg: string, duration: number = 5000) {
