@@ -478,6 +478,66 @@ describe('EditEventComponent', () => {
 		expect(mockMatDialog.open).toHaveBeenCalled()
 	})
 
+	describe('update payload and failures', () => {
+		const submit = (values: any = {}) => {
+			// the Date.getTime mock above would otherwise change the date that moment reads
+			jest.restoreAllMocks()
+			component.eventObject = { versionKey: 'mock-version-key' }
+			component.createEventForm.patchValue({
+				eventType: 'Webinar',
+				eventDate: new Date(2099, 2, 1),
+				eventTime: '10:00',
+				eventDurationHours: 1,
+				eventDurationMinutes: 30,
+				conferenceLink: 'https://example.com/updated',
+				...values,
+			})
+
+			component.onSubmit()
+		}
+		const sentEvent = () => mockEventsService.updateEvent.mock.calls[0][1].request.event
+
+		test('should send creatorDetails as a JSON string with name for loaded and newly added presenters', () => {
+			submit({
+				presenters: [
+					{ firstname: 'Loaded', email: 'a@example.com', type: 'Karmayogi User', mdoName: 'Org A' },
+					{ name: 'Added', email: 'b@example.com', type: 'Karmayogi User', mdoName: 'Org B' },
+				],
+			})
+
+			expect(sentEvent().creatorDetails).toBe(JSON.stringify([
+				{ name: 'Loaded', email: 'a@example.com', type: 'Karmayogi User', mdoName: 'Org A' },
+				{ name: 'Added', email: 'b@example.com', type: 'Karmayogi User', mdoName: 'Org B' },
+			]))
+		})
+
+		test('should roll the end date over to the next month when the event crosses midnight', () => {
+			submit({ eventDate: new Date(2099, 2, 31), eventTime: '23:30' })
+
+			expect(sentEvent().endDate).toBe('2099-04-01')
+			expect(sentEvent().endTime).toBe('01:00:00+05:30')
+		})
+
+		test('should stop the loader when update fails with an object error', () => {
+			mockEventsService.updateEvent.mockReturnValue(throwError({ error: { params: { errmsg: 'Invalid field' } } }))
+
+			submit()
+
+			expect(component.displayLoader).toBe(false)
+			expect(mockSnackBar.open).toHaveBeenCalledWith('Invalid field', 'X', { duration: 5000 })
+		})
+
+		test('should stop the loader when publish fails', () => {
+			mockEventsService.publishEvent.mockReturnValue(throwError({ error: {} }))
+
+			submit()
+
+			expect(component.displayLoader).toBe(false)
+			expect(component.disableCreateButton).toBe(false)
+			expect(mockSnackBar.open).toHaveBeenCalledWith('Unable to update the event. Please try again.', 'X', { duration: 5000 })
+		})
+	})
+
 	describe('template', () => {
 		let fixture: ComponentFixture<EditEventComponent>
 
