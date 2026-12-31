@@ -19,6 +19,7 @@ describe('OnboardingCoursesComponent', () => {
       getContentList: jest.fn().mockReturnValue(of({ result: { data: [], totalCount: 0 } })),
       getCoursesList: jest.fn().mockReturnValue(of({ result: { content: [], count: 0 } })),
       savedIntegrationProtocol: new BehaviorSubject<string>(''),
+      savedDeepLinkingUrl: new BehaviorSubject<string>(''),
     }
     TestBed.configureTestingModule({
       declarations: [OnboardingCoursesComponent],
@@ -53,7 +54,7 @@ describe('OnboardingCoursesComponent', () => {
       expect(component.addCoursesFlag).toBe(false)
     })
 
-    it('should enable as soon as a protocol is saved', () => {
+    it('should enable as soon as an SSO integration is saved', () => {
       marketPlaceSvc.savedIntegrationProtocol.next('sso')
       expect(component.savedIntegrationProtocol).toBe('sso')
       expect(component.isIntegrationSaved).toBe(true)
@@ -61,10 +62,55 @@ describe('OnboardingCoursesComponent', () => {
       expect(component.addCoursesFlag).toBe(true)
     })
 
+    it('should show why it is disabled until the integration is saved', () => {
+      expect(component.isAddCourseDisabled).toBe(true)
+      expect(component.addCourseDisabledTooltip).toBe('Save the Integration settings to add a course')
+    })
+
+    it('should have no tooltip once it is enabled', () => {
+      marketPlaceSvc.savedIntegrationProtocol.next('sso')
+      expect(component.isAddCourseDisabled).toBe(false)
+      expect(component.addCourseDisabledTooltip).toBe('')
+    })
+
+    it('should be disabled, pointing to the Creation Portal, when a deep linking URL is saved', () => {
+      marketPlaceSvc.savedIntegrationProtocol.next('LTI')
+      marketPlaceSvc.savedDeepLinkingUrl.next('https://tool.example.com/deep-link')
+      expect(component.savedDeepLinkingUrl).toBe('https://tool.example.com/deep-link')
+      expect(component.isAddCourseDisabled).toBe(true)
+      expect(component.addCourseDisabledTooltip).toBe('You can add courses using the deep link in the Creation Portal')
+      component.addCourses()
+      expect(component.addCoursesFlag).toBe(false)
+    })
+
+    it('should be disabled for an LTI provider without a deep linking URL', () => {
+      marketPlaceSvc.savedIntegrationProtocol.next('LTI')
+      expect(component.isAddCourseDisabled).toBe(true)
+      expect(component.addCourseDisabledTooltip).toBe('Courses cannot be added here for an LTI provider')
+      component.addCourses()
+      expect(component.addCoursesFlag).toBe(false)
+    })
+
+    it('should stay disabled for LTI when the deep linking URL is removed, switching to the LTI message', () => {
+      marketPlaceSvc.savedIntegrationProtocol.next('LTI')
+      marketPlaceSvc.savedDeepLinkingUrl.next('https://tool.example.com/deep-link')
+      marketPlaceSvc.savedDeepLinkingUrl.next('')
+      expect(component.isAddCourseDisabled).toBe(true)
+      expect(component.addCourseDisabledTooltip).toBe('Courses cannot be added here for an LTI provider')
+    })
+
+    it('should show the save message first when nothing is saved, even with a deep linking URL', () => {
+      marketPlaceSvc.savedDeepLinkingUrl.next('https://tool.example.com/deep-link')
+      expect(component.isAddCourseDisabled).toBe(true)
+      expect(component.addCourseDisabledTooltip).toBe('Save the Integration settings to add a course')
+    })
+
     it('should stop listening when destroyed', () => {
       component.ngOnDestroy()
       marketPlaceSvc.savedIntegrationProtocol.next('LTI')
+      marketPlaceSvc.savedDeepLinkingUrl.next('https://tool.example.com/deep-link')
       expect(component.isIntegrationSaved).toBe(false)
+      expect(component.hasDeepLinkingUrl).toBe(false)
     })
   })
 })

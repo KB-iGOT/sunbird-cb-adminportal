@@ -4,6 +4,7 @@ import { BehaviorSubject, Observable, of } from 'rxjs'
 import { finalize, shareReplay, tap } from 'rxjs/operators'
 import * as _ from 'lodash'
 import { environment } from '../../../../../../../../../../src/environments/environment'
+import { isProviderMenuItemHidden } from '../models/menu.model'
 const API_END_POINTS = {
   CREATE_CONTENTPARTNER: `/apis/proxies/v8/contentpartner/v2/create`,
   UPDATE_CONTENTPARTNER: `/apis/proxies/v8/contentpartner/v2/update`,
@@ -83,6 +84,26 @@ export class MarketplaceService {
   setSavedIntegrationProtocol(protocol: SavedIntegrationProtocol) {
     if (this.savedIntegrationProtocol.value !== protocol) {
       this.savedIntegrationProtocol.next(protocol)
+    }
+  }
+
+  // True for a configure-provider menu item hidden for the saved protocol (Course Onboarding for LTI)
+  isMenuItemHiddenForSavedProtocol(slug: string): boolean {
+    return isProviderMenuItemHidden({ slug }, this.savedIntegrationProtocol.value)
+  }
+
+  // Deep linking URL saved in the provider's LTI configuration, or '' when there is none (always '' for SSO).
+  // Unlike the protocol it stays editable after saving, so it can change either way.
+  savedDeepLinkingUrl: BehaviorSubject<string> = new BehaviorSubject<string>('')
+
+  get savedDeepLinkingUrlValue(): string {
+    return this.savedDeepLinkingUrl.value
+  }
+
+  setSavedDeepLinkingUrl(deepLinkingUrl: string | null | undefined) {
+    const value = `${deepLinkingUrl || ''}`.trim()
+    if (this.savedDeepLinkingUrl.value !== value) {
+      this.savedDeepLinkingUrl.next(value)
     }
   }
 

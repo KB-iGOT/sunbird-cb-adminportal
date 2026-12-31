@@ -92,7 +92,7 @@ export class BulkUploadCoursesComponent implements OnInit, OnChanges {
     this.transforamtionForm = this.formBuilder.group({})
     let trasformationJson: any = {}
     if (this.transformationType === 'trasformContentJson') {
-      trasformationJson = _.get(this.providerConfiguration, 'trasformContentJson[0].spec')
+      trasformationJson = this.getTransformationSpec()
     }
 
     if (trasformationJson) {
@@ -119,15 +119,27 @@ export class BulkUploadCoursesComponent implements OnInit, OnChanges {
     }
   }
 
-  // Keys whose mapping is required. An LTI provider must also map the keys in ltiRequiredList.
   // The saved protocol is always known here: Add Course (which opens this page) stays disabled until it is saved.
+  get isLtiProvider(): boolean {
+    return this.marketPlaceSvc.savedIntegrationProtocolValue === 'LTI'
+  }
+
+  // Keys to map. An LTI provider also gets the keys in ltiList.ltiSpec.
+  getTransformationSpec(): any {
+    const spec = _.get(this.providerConfiguration, 'trasformContentJson[0].spec')
+    if (!this.isLtiProvider) {
+      return spec
+    }
+    return { ...spec, ..._.get(this.providerConfiguration, 'trasformContentJson[0].ltiList.ltiSpec', {}) }
+  }
+
+  // Keys whose mapping is required. An LTI provider must also map the keys in ltiList.ltiRequiredList.
   getTransformationRequiredList(): string[] {
     const requiredList: string[] = _.get(this.providerConfiguration, 'trasformContentJson[0].requiredList', [])
-    if (this.marketPlaceSvc.savedIntegrationProtocolValue !== 'LTI') {
+    if (!this.isLtiProvider) {
       return requiredList
     }
-    const ltiRequiredList: string[] = _.get(this.providerConfiguration, 'trasformContentJson[0].ltiRequiredList', [])
-    return _.union(requiredList, ltiRequiredList)
+    return _.union(requiredList, _.get(this.providerConfiguration, 'trasformContentJson[0].ltiList.ltiRequiredList', []))
   }
 
   //#region (contain browsing file and related events to get drop down list)
@@ -235,6 +247,9 @@ export class BulkUploadCoursesComponent implements OnInit, OnChanges {
       const providerDetails = JSON.parse(JSON.stringify(this.providerDetalsBeforUpdate))
       if (_.get(providerDetails, 'trasformContentJson[0].requiredList')) {
         delete providerDetails.trasformContentJson[0].requiredList
+      }
+      if (_.get(providerDetails, 'trasformContentJson[0].ltiList')) {
+        delete providerDetails.trasformContentJson[0].ltiList
       }
       this.marketPlaceSvc.updateProvider(providerDetails).subscribe({
         next: (responce: any) => {

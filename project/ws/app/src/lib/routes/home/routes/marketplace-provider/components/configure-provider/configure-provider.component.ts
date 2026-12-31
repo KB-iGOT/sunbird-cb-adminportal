@@ -56,6 +56,14 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
 
   ngOnInit() {
     this.getRoutesData()
+    // Course Onboarding is hidden for LTI: leave it when the protocol becomes known while it is open
+    this.routeSubscription.add(
+      this.marketPlaceSvc.savedIntegrationProtocol.subscribe(() => this.leaveHiddenMenuItem())
+    )
+    // ...or when a tab is opened (e.g. from a ?tab= link) that is hidden for the saved protocol
+    this.routeSubscription.add(
+      this.marketPlaceSvc.currentMenuItem.subscribe(() => this.leaveHiddenMenuItem())
+    )
   }
 
   ngAfterViewInit(): void {
@@ -77,6 +85,14 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
     )
   }
 
+  // Moves to the first menu item (Provider Details) when the open tab is hidden for the saved protocol
+  private leaveHiddenMenuItem(): void {
+    if (this.activeMenuItem && this.marketPlaceSvc.isMenuItemHiddenForSavedProtocol(this.activeMenuItem)) {
+      this.activeMenuItem = MARKETPLACE_CONFIGURE_PROVIDERS_MENU[0].slug
+      this.marketPlaceSvc.currentMenuItem.next(MARKETPLACE_CONFIGURE_PROVIDERS_MENU[0])
+    }
+  }
+
   ngOnDestroy(): void {
     if (this.routeSubscription) {
       this.routeSubscription.unsubscribe()
@@ -84,6 +100,7 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
     }
     this.marketPlaceSvc.providerSettingsSaved.next(false)
     this.marketPlaceSvc.setSavedIntegrationProtocol('')
+    this.marketPlaceSvc.setSavedDeepLinkingUrl('')
     this.marketPlaceSvc.clearSavedSSOConfiguration()
     // the provider onboarded here mustn't enable the tabs of the next onboarding
     this.marketPlaceSvc.newProviderAdded.next(null)
@@ -109,7 +126,10 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
     if (!providerId) {
       return
     }
-    if (`${_.get(this.providerDetails, 'data.protocol', '')}`.trim().toUpperCase() === 'LTI') {
+    const isLtiProvider = `${_.get(this.providerDetails, 'data.protocol', '')}`.trim().toUpperCase() === 'LTI'
+    // Refreshed on every provider load: the deep linking URL can still be edited after the LTI protocol is saved
+    this.marketPlaceSvc.setSavedDeepLinkingUrl(isLtiProvider ? _.get(this.providerDetails, 'data.ltiConfiguration.deepLinkingUrl', '') : '')
+    if (isLtiProvider) {
       this.marketPlaceSvc.setSavedIntegrationProtocol('LTI')
       return
     }

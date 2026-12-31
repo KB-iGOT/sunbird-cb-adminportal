@@ -19,7 +19,7 @@ export class MarketPlaceConfigurationResolverService implements Resolve<any> {
     _state: RouterStateSnapshot
   ): Observable<any> {
     return this.marketPlaceSvc.readMarketPlaceConfiguration().pipe(
-      map((response: any) => _.get(response, 'result.form.data', null)),
+      map((response: any) => _.get(response, 'result.form', null)),
       catchError(() => of(null)),
     )
   }

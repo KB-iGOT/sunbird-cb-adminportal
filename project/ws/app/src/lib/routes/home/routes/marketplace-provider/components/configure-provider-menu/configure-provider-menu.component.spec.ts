@@ -18,6 +18,10 @@ describe('ConfigureProviderMenuComponent', () => {
     marketplaceService = {
       currentMenuItem: new BehaviorSubject<any>(0),
       newProviderAdded: new BehaviorSubject<any>(null),
+      savedIntegrationProtocol: new BehaviorSubject<string>(''),
+      isMenuItemHiddenForSavedProtocol(slug: string) {
+        return slug === 'active_courses' && this.savedIntegrationProtocol.value === 'LTI'
+      },
     }
     configSvc = { userRoles: new Set(['spv_admin']) }
     TestBed.configureTestingModule({
@@ -128,6 +132,35 @@ describe('ConfigureProviderMenuComponent', () => {
         .map((label: any) => label.textContent.trim())
       expect(labels).toEqual(['Provider Details', 'Integration', 'Course Onboarding', 'Configure Certificate', 'Provider Settings'])
       expect(menuFixture.nativeElement.querySelector('.new-badge')).toBeNull()
+    })
+  })
+
+  describe('Course Onboarding for an LTI provider', () => {
+    const drawnLabels = () => {
+      fixture.detectChanges()
+      return Array.from(fixture.nativeElement.querySelectorAll('li.step-item .step-item-label'))
+        .map((label: any) => label.textContent.trim())
+    }
+
+    it('should be shown while no protocol is saved and for SSO', () => {
+      expect(drawnLabels()).toContain('Course Onboarding')
+      marketplaceService.savedIntegrationProtocol.next('sso')
+      expect(drawnLabels()).toContain('Course Onboarding')
+    })
+
+    it('should be removed as soon as LTI is the saved protocol, the other items staying', () => {
+      marketplaceService.savedIntegrationProtocol.next('LTI')
+      expect(component.MENU_ITEMS.some(item => item.slug === 'active_courses')).toBe(false)
+      expect(drawnLabels()).toEqual([
+        'Provider Details', 'Integration', 'Configure Certificate', 'Provider Settings', 'Access Settings', 'Licence Notifications',
+      ])
+    })
+
+    it('should stay removed when the other tabs are enabled for an existing LTI provider', () => {
+      marketplaceService.savedIntegrationProtocol.next('LTI')
+      const menu = new ConfigureProviderMenuComponent(marketplaceService, { queryParams: of({ id: 'p1' }) } as any, configSvc)
+      expect(menu.MENU_ITEMS.some(item => item.slug === 'active_courses')).toBe(false)
+      expect(menu.MENU_ITEMS.every(item => !item.disabled)).toBe(true)
     })
   })
 
