@@ -173,8 +173,8 @@ export class SsoConfigureSettingsComponent implements OnInit, OnChanges {
     this.activateRoute.data.subscribe(data => {
       if (data.pageData.data) {
         this.attributesOptionsList = _.get(data, 'pageData.data.SSO_attributs', [])
+        this.setSettingsOptions(_.get(data, 'pageData.data.protocalList', []))
       }
-      this.setSettingsOptions(_.get(data, 'configuration.protocalList', []))
     })
     this.ssoSettingsForm = this.formBuilder.group({
       clientId: ['', [Validators.required]],

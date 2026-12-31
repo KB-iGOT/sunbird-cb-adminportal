@@ -56,6 +56,14 @@ export class ConfigureProviderMenuComponent implements OnInit, OnDestroy {
         }
       })
     )
+
+    // An LTI provider gets no Course Onboarding item. A saved protocol can't change while this provider page
+    // is open, and the menu is created afresh for each provider, so removing the item is enough.
+    this.subscription.add(
+      this.marketplaceService.savedIntegrationProtocol.subscribe(() => {
+        this.MENU_ITEMS = this.MENU_ITEMS.filter(item => !this.marketplaceService.isMenuItemHiddenForSavedProtocol(item.slug))
+      })
+    )
   }
 
   ngOnInit(): void {

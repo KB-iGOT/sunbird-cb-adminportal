@@ -56,6 +56,14 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
 
   ngOnInit() {
     this.getRoutesData()
+    // Course Onboarding is hidden for LTI: leave it when the protocol becomes known while it is open
+    this.routeSubscription.add(
+      this.marketPlaceSvc.savedIntegrationProtocol.subscribe(() => this.leaveHiddenMenuItem())
+    )
+    // ...or when a tab is opened (e.g. from a ?tab= link) that is hidden for the saved protocol
+    this.routeSubscription.add(
+      this.marketPlaceSvc.currentMenuItem.subscribe(() => this.leaveHiddenMenuItem())
+    )
   }
 
   ngAfterViewInit(): void {
@@ -75,6 +83,14 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
         }
       })
     )
+  }
+
+  // Moves to the first menu item (Provider Details) when the open tab is hidden for the saved protocol
+  private leaveHiddenMenuItem(): void {
+    if (this.activeMenuItem && this.marketPlaceSvc.isMenuItemHiddenForSavedProtocol(this.activeMenuItem)) {
+      this.activeMenuItem = MARKETPLACE_CONFIGURE_PROVIDERS_MENU[0].slug
+      this.marketPlaceSvc.currentMenuItem.next(MARKETPLACE_CONFIGURE_PROVIDERS_MENU[0])
+    }
   }
 
   ngOnDestroy(): void {

@@ -284,6 +284,15 @@ describe('MarketplaceService', () => {
       expect(service.savedDeepLinkingUrlValue).toBe('')
     })
 
+    it('should hide only Course Onboarding, and only for LTI', () => {
+      expect(service.isMenuItemHiddenForSavedProtocol('active_courses')).toBe(false)
+      service.setSavedIntegrationProtocol('sso')
+      expect(service.isMenuItemHiddenForSavedProtocol('active_courses')).toBe(false)
+      service.setSavedIntegrationProtocol('LTI')
+      expect(service.isMenuItemHiddenForSavedProtocol('active_courses')).toBe(true)
+      expect(service.isMenuItemHiddenForSavedProtocol('sso_integration')).toBe(false)
+    })
+
     it('should not emit again when the same protocol is set', () => {
       const listener = jest.fn()
       service.savedIntegrationProtocol.subscribe(listener)

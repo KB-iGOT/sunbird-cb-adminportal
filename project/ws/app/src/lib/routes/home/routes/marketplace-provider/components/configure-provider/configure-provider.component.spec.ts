@@ -26,6 +26,9 @@ describe('ConfigureProviderComponent', () => {
       savedIntegrationProtocol: new BehaviorSubject<string>(''),
       get savedIntegrationProtocolValue() { return this.savedIntegrationProtocol.value },
       setSavedIntegrationProtocol(protocol: string) { this.savedIntegrationProtocol.next(protocol) },
+      isMenuItemHiddenForSavedProtocol(slug: string) {
+        return slug === 'active_courses' && this.savedIntegrationProtocol.value === 'LTI'
+      },
       savedDeepLinkingUrl: new BehaviorSubject<string>(''),
       setSavedDeepLinkingUrl(url: string) { this.savedDeepLinkingUrl.next(url || '') },
     }
@@ -163,6 +166,42 @@ describe('ConfigureProviderComponent', () => {
       expect(marketPlaceSvc.savedIntegrationProtocol.value).toBe('')
       expect(marketPlaceSvc.clearSavedSSOConfiguration).toHaveBeenCalled()
       expect(marketPlaceSvc.savedDeepLinkingUrl.value).toBe('')
+    })
+  })
+
+  describe('Course Onboarding for an LTI provider', () => {
+    it('should leave Course Onboarding for Provider Details once LTI is saved', () => {
+      component.activeMenuItem = 'active_courses'
+      marketPlaceSvc.savedIntegrationProtocol.next('LTI')
+      expect(component.activeMenuItem).toBe('provider_details')
+      expect(marketPlaceSvc.currentMenuItem.value.slug).toBe('provider_details')
+    })
+
+    it('should stay on Course Onboarding for SSO', () => {
+      component.activeMenuItem = 'active_courses'
+      marketPlaceSvc.savedIntegrationProtocol.next('sso')
+      expect(component.activeMenuItem).toBe('active_courses')
+    })
+
+    it('should not move away from another tab when LTI is saved', () => {
+      component.activeMenuItem = 'sso_integration'
+      marketPlaceSvc.savedIntegrationProtocol.next('LTI')
+      expect(component.activeMenuItem).toBe('sso_integration')
+    })
+
+    it('should not open Course Onboarding from a ?tab= link for an LTI provider', () => {
+      marketPlaceSvc.savedIntegrationProtocol.next('LTI')
+      const page = new ConfigureProviderComponent(
+        { data: of({}), queryParams: of({ tab: 'active_courses' }) } as any,
+        {} as any,
+        marketPlaceSvc,
+        { breadcrumnItems: new BehaviorSubject<any>([]) } as any,
+        { userRoles: new Set(['spv_admin']) } as any,
+      )
+      page.ngOnInit()
+      page.ngAfterViewInit()
+      expect(page.activeMenuItem).toBe('provider_details')
+      expect(marketPlaceSvc.currentMenuItem.value.slug).toBe('provider_details')
     })
   })
 

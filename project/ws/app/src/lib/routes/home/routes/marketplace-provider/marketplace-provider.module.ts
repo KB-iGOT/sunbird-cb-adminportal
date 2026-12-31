@@ -107,9 +107,8 @@ const routes: Routes = [
       pageKey: 'marcket_place',
     },
     resolve: {
-      pageData: PageResolve,
-      providerDetails: ProviderResolveService,
-      configuration: MarketPlaceConfigurationResolverService,
+      pageData: MarketPlaceConfigurationResolverService,
+      providerDetails: ProviderResolveService
     },
     runGuardsAndResolvers: 'paramsOrQueryParamsChange'
   },

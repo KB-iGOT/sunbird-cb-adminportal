@@ -60,6 +60,11 @@ export function canAccessProviderMenuItem(item: IProviderMenuItem, userRoles: Se
   return !item.roles || item.roles.some(role => !!userRoles && userRoles.has(role.toLowerCase()))
 }
 
+// Course Onboarding is not offered to an LTI provider, so its menu item is hidden once LTI is the saved protocol
+export function isProviderMenuItemHidden(item: Pick<IProviderMenuItem, 'slug'>, savedIntegrationProtocol: string): boolean {
+  return item.slug === ProviderMenuItems.ActiveCourses && savedIntegrationProtocol === 'LTI'
+}
+
 export enum ProviderMenuItems {
   ProviderDetails = 'provider_details',
   SSOIntegration = 'sso_integration',
