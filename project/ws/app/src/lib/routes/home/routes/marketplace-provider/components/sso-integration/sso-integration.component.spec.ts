@@ -48,6 +48,7 @@ describe('SsoIntegrationComponent', () => {
       updateProvider: jest.fn().mockReturnValue(of({ responseCode: 'OK', result: { id: 'r1' } })),
       updateSSOConfiguration: jest.fn().mockReturnValue(of({ result: { ssoData: { ssoId: 's1' } } })),
       setSavedIntegrationProtocol: jest.fn(),
+      setSavedDeepLinkingUrl: jest.fn(),
     }
     snackBar = { openFromComponent: jest.fn() }
     component = new SsoIntegrationComponent(dialog, marketplaceService, snackBar)
@@ -112,6 +113,7 @@ describe('SsoIntegrationComponent', () => {
       expect(settings.ltiForm.dirty).toBe(false)
       expect(emitted).toHaveBeenCalledWith(true)
       expect(marketplaceService.setSavedIntegrationProtocol).toHaveBeenCalledWith('LTI')
+      expect(marketplaceService.setSavedDeepLinkingUrl).toHaveBeenCalledWith('https://example.com/dl')
       expect(component.providerResponse).toEqual({ id: 'r' })
       expect(snackBar.openFromComponent).toHaveBeenCalled()
     })

@@ -58,9 +58,12 @@ describe('BulkUploadCoursesComponent', () => {
       marketPlaceSvc.savedIntegrationProtocolValue = protocol
       component.providerConfiguration = {
         trasformContentJson: [{
-          spec: { 'Course Name': 'name', Duration: 'duration', 'Launch Url': 'launchUrl', Topic: 'topic' },
+          spec: { 'Course Name': 'name', Duration: 'duration', Topic: 'topic' },
           requiredList: ['Course Name', 'Duration'],
-          ltiRequiredList: ['Launch Url', 'Duration'],
+          ltiList: {
+            ltiSpec: { 'Launch Url': 'launchUrl' },
+            ltiRequiredList: ['Launch Url', 'Duration'],
+          },
         }],
       }
       component.transFormContentKeysAndControls = []
@@ -70,22 +73,34 @@ describe('BulkUploadCoursesComponent', () => {
         .map(control => control.controlName)
     }
 
-    it('should require only requiredList when the saved protocol is SSO', () => {
+    it('should add only the common spec and requiredList when the saved protocol is SSO', () => {
       expect(buildControls('sso')).toEqual(['CourseName', 'Duration'])
-      expect(component.transforamtionForm.get('LaunchUrl')!.hasError('required')).toBe(false)
+      expect(Object.keys(component.transforamtionForm.controls)).toEqual(['CourseName', 'Duration', 'Topic'])
     })
 
-    it('should also require ltiRequiredList (without duplicates) when the saved protocol is LTI', () => {
+    it('should also add ltiSpec and ltiRequiredList (without duplicates) when the saved protocol is LTI', () => {
       expect(buildControls('LTI')).toEqual(['CourseName', 'Duration', 'LaunchUrl'])
       expect(component.getTransformationRequiredList()).toEqual(['Course Name', 'Duration', 'Launch Url'])
       expect(component.transforamtionForm.get('LaunchUrl')!.hasError('required')).toBe(true)
       expect(component.transforamtionForm.get('Topic')!.hasError('required')).toBe(false)
     })
 
-    it('should keep requiredList when an LTI provider has no ltiRequiredList configured', () => {
+    it('should keep requiredList when an LTI provider has no ltiList configured', () => {
       marketPlaceSvc.savedIntegrationProtocolValue = 'LTI'
-      component.providerConfiguration = { trasformContentJson: [{ spec: {}, requiredList: ['Course Name'] }] }
+      component.providerConfiguration = { trasformContentJson: [{ spec: { 'Course Name': 'name' }, requiredList: ['Course Name'] }] }
       expect(component.getTransformationRequiredList()).toEqual(['Course Name'])
+      expect(component.getTransformationSpec()).toEqual({ 'Course Name': 'name' })
+    })
+
+    it('should save the LTI mapping in spec and not send requiredList or ltiList', () => {
+      buildControls('LTI')
+      component.providerDetalsBeforUpdate = { id: '1' }
+      component.transforamtionForm.setValue({ CourseName: 'h1', Duration: 'h2', Topic: 'h3', LaunchUrl: 'h4' })
+      component.upDateTransforamtionDetails()
+      expect(marketPlaceSvc.updateProvider).toHaveBeenCalledWith({
+        id: '1',
+        trasformContentJson: [{ spec: { h1: 'name', h2: 'duration', h3: 'topic', h4: 'launchUrl' } }],
+      })
     })
   })
 

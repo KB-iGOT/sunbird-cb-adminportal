@@ -276,6 +276,14 @@ describe('MarketplaceService', () => {
       expect(service.savedIntegrationProtocolValue).toBe('LTI')
     })
 
+    it('should keep the saved deep linking URL, trimmed, and allow it to be cleared', () => {
+      expect(service.savedDeepLinkingUrlValue).toBe('')
+      service.setSavedDeepLinkingUrl('  https://tool.example.com/dl ')
+      expect(service.savedDeepLinkingUrlValue).toBe('https://tool.example.com/dl')
+      service.setSavedDeepLinkingUrl(undefined)
+      expect(service.savedDeepLinkingUrlValue).toBe('')
+    })
+
     it('should not emit again when the same protocol is set', () => {
       const listener = jest.fn()
       service.savedIntegrationProtocol.subscribe(listener)

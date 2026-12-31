@@ -26,6 +26,8 @@ describe('ConfigureProviderComponent', () => {
       savedIntegrationProtocol: new BehaviorSubject<string>(''),
       get savedIntegrationProtocolValue() { return this.savedIntegrationProtocol.value },
       setSavedIntegrationProtocol(protocol: string) { this.savedIntegrationProtocol.next(protocol) },
+      savedDeepLinkingUrl: new BehaviorSubject<string>(''),
+      setSavedDeepLinkingUrl(url: string) { this.savedDeepLinkingUrl.next(url || '') },
     }
     TestBed.configureTestingModule({
       declarations: [ConfigureProviderComponent],
@@ -129,11 +131,38 @@ describe('ConfigureProviderComponent', () => {
       expect(marketPlaceSvc.savedIntegrationProtocol.value).toBe('')
     })
 
+    it('should keep the deep linking URL of an LTI provider', () => {
+      marketPlaceSvc.getProviderDetails.mockReturnValue(of({
+        result: { id: '1', data: { protocol: 'LTI', ltiConfiguration: { deepLinkingUrl: 'https://tool.example.com/dl' } } },
+      }))
+      component.getProviderDetails(true)
+      expect(marketPlaceSvc.savedDeepLinkingUrl.value).toBe('https://tool.example.com/dl')
+    })
+
+    it('should clear the deep linking URL when it is removed from the LTI configuration', () => {
+      marketPlaceSvc.savedDeepLinkingUrl.next('https://tool.example.com/dl')
+      marketPlaceSvc.getProviderDetails.mockReturnValue(of({
+        result: { id: '1', data: { protocol: 'LTI', ltiConfiguration: { deepLinkingUrl: '' } } },
+      }))
+      component.getProviderDetails(true)
+      expect(marketPlaceSvc.savedDeepLinkingUrl.value).toBe('')
+    })
+
+    it('should have no deep linking URL for a provider that is not LTI', () => {
+      marketPlaceSvc.getProviderDetails.mockReturnValue(of({
+        result: { id: '1', data: { protocol: 'sso', ltiConfiguration: { deepLinkingUrl: 'https://tool.example.com/dl' } } },
+      }))
+      component.getProviderDetails(true)
+      expect(marketPlaceSvc.savedDeepLinkingUrl.value).toBe('')
+    })
+
     it('should be forgotten when the provider page is left', () => {
+      marketPlaceSvc.savedDeepLinkingUrl.next('https://tool.example.com/dl')
       marketPlaceSvc.savedIntegrationProtocol.next('LTI')
       component.ngOnDestroy()
       expect(marketPlaceSvc.savedIntegrationProtocol.value).toBe('')
       expect(marketPlaceSvc.clearSavedSSOConfiguration).toHaveBeenCalled()
+      expect(marketPlaceSvc.savedDeepLinkingUrl.value).toBe('')
     })
   })
 

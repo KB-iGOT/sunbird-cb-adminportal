@@ -86,6 +86,21 @@ export class MarketplaceService {
     }
   }
 
+  // Deep linking URL saved in the provider's LTI configuration, or '' when there is none (always '' for SSO).
+  // Unlike the protocol it stays editable after saving, so it can change either way.
+  savedDeepLinkingUrl: BehaviorSubject<string> = new BehaviorSubject<string>('')
+
+  get savedDeepLinkingUrlValue(): string {
+    return this.savedDeepLinkingUrl.value
+  }
+
+  setSavedDeepLinkingUrl(deepLinkingUrl: string | null | undefined) {
+    const value = `${deepLinkingUrl || ''}`.trim()
+    if (this.savedDeepLinkingUrl.value !== value) {
+      this.savedDeepLinkingUrl.next(value)
+    }
+  }
+
   constructor(
     private http: HttpClient,
   ) { }

@@ -26,8 +26,9 @@ export class OnboardingCoursesComponent implements OnInit, OnChanges, OnDestroy 
   // The protocol saved on the Integration tab ('LTI' | 'sso'), or '' while nothing is saved.
   // Add Course stays disabled until it has a value.
   savedIntegrationProtocol: SavedIntegrationProtocol = ''
-  readonly addCourseDisabledTooltip = 'Save the Integration settings to add a course'
-  private integrationSubscription?: Subscription
+  // Deep linking URL saved in the LTI configuration: when set, courses are added through the deep link instead
+  savedDeepLinkingUrl = ''
+  private integrationSubscription = new Subscription()
 
   // Upload Status Tab
   contentTableData: any
@@ -68,9 +69,12 @@ export class OnboardingCoursesComponent implements OnInit, OnChanges, OnDestroy 
   ) { }
 
   ngOnInit(): void {
-    this.integrationSubscription = this.marketPlaceSvc.savedIntegrationProtocol.subscribe(protocol => {
+    this.integrationSubscription.add(this.marketPlaceSvc.savedIntegrationProtocol.subscribe(protocol => {
       this.savedIntegrationProtocol = protocol
-    })
+    }))
+    this.integrationSubscription.add(this.marketPlaceSvc.savedDeepLinkingUrl.subscribe(deepLinkingUrl => {
+      this.savedDeepLinkingUrl = deepLinkingUrl
+    }))
     this.tableDataInitialization()
     if (this.providerDetails) {
       this.getTablesData()
@@ -88,10 +92,35 @@ export class OnboardingCoursesComponent implements OnInit, OnChanges, OnDestroy 
     return !!this.savedIntegrationProtocol
   }
 
-  ngOnDestroy(): void {
-    if (this.integrationSubscription) {
-      this.integrationSubscription.unsubscribe()
+  get hasDeepLinkingUrl(): boolean {
+    return !!this.savedDeepLinkingUrl
+  }
+
+  get isLtiProvider(): boolean {
+    return this.savedIntegrationProtocol === 'LTI'
+  }
+
+  // Enabled only for a saved SSO integration: disabled while nothing is saved, for LTI, or when a deep linking URL exists
+  get isAddCourseDisabled(): boolean {
+    return !this.isIntegrationSaved || this.isLtiProvider || this.hasDeepLinkingUrl
+  }
+
+  // Why Add Course is disabled ('' while it is enabled)
+  get addCourseDisabledTooltip(): string {
+    if (!this.isIntegrationSaved) {
+      return 'Save the Integration settings to add a course'
     }
+    if (this.hasDeepLinkingUrl) {
+      return 'You can add courses using the deep link in the Creation Portal'
+    }
+    if (this.isLtiProvider) {
+      return 'Courses cannot be added here for an LTI provider'
+    }
+    return ''
+  }
+
+  ngOnDestroy(): void {
+    this.integrationSubscription.unsubscribe()
   }
 
   tableDataInitialization(): void {
@@ -357,7 +386,7 @@ export class OnboardingCoursesComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   addCourses(): void {
-    if (!this.isIntegrationSaved) {
+    if (this.isAddCourseDisabled) {
       return
     }
     this.addCoursesFlag = true

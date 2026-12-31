@@ -79,6 +79,7 @@ export class SsoIntegrationComponent implements OnInit {
           ltiForm.markAsUntouched()
           this.showSnackBar('LTI configuration saved successfully', 'success')
           this.marketplaceService.setSavedIntegrationProtocol('LTI')
+          this.marketplaceService.setSavedDeepLinkingUrl(payload.data.ltiConfiguration.deepLinkingUrl)
           this.loadProviderDetails.emit(true)
           this.providerResponse = response?.result
         } else {

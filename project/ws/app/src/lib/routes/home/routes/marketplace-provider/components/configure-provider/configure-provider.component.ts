@@ -84,6 +84,7 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
     }
     this.marketPlaceSvc.providerSettingsSaved.next(false)
     this.marketPlaceSvc.setSavedIntegrationProtocol('')
+    this.marketPlaceSvc.setSavedDeepLinkingUrl('')
     this.marketPlaceSvc.clearSavedSSOConfiguration()
     // the provider onboarded here mustn't enable the tabs of the next onboarding
     this.marketPlaceSvc.newProviderAdded.next(null)
@@ -109,7 +110,10 @@ export class ConfigureProviderComponent implements OnInit, OnDestroy, AfterViewI
     if (!providerId) {
       return
     }
-    if (`${_.get(this.providerDetails, 'data.protocol', '')}`.trim().toUpperCase() === 'LTI') {
+    const isLtiProvider = `${_.get(this.providerDetails, 'data.protocol', '')}`.trim().toUpperCase() === 'LTI'
+    // Refreshed on every provider load: the deep linking URL can still be edited after the LTI protocol is saved
+    this.marketPlaceSvc.setSavedDeepLinkingUrl(isLtiProvider ? _.get(this.providerDetails, 'data.ltiConfiguration.deepLinkingUrl', '') : '')
+    if (isLtiProvider) {
       this.marketPlaceSvc.setSavedIntegrationProtocol('LTI')
       return
     }
